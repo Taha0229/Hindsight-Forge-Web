@@ -27,7 +27,7 @@ def startup() -> None:
 def config() -> dict:
     return {"harborTasksUrl": HARBOR_TASKS_URL, "harborJobsUrl": HARBOR_JOBS_URL,
             "videoId": os.getenv("YOUTUBE_VIDEO_ID", ""), "repoUrl": os.getenv("REPO_URL", ""),
-            "minutesPerTask": int(os.getenv("MINUTES_PER_TASK", "10"))}
+            "minutesPerTask": float(os.getenv("MINUTES_PER_TASK", "10"))}
 
 
 @app.get("/api/overview")
