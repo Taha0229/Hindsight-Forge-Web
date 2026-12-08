@@ -1,0 +1,90 @@
+"""HTTP API for the Hindsight Forge site: the dashboards as JSON, and one pipeline run at a time."""
+
+import asyncio
+import json
+import os
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+import data
+from runner import runner
+
+HARBOR_TASKS_URL = os.getenv("HARBOR_TASKS_URL", "").rstrip("/")
+HARBOR_JOBS_URL = os.getenv("HARBOR_JOBS_URL", "").rstrip("/")
+
+app = FastAPI(title="Hindsight Forge", docs_url=None, redoc_url=None)
+
+
+@app.on_event("startup")
+def startup() -> None:
+    data.sync_harbor_jobs()
+
+
+@app.get("/api/config")
+def config() -> dict:
+    return {"harborTasksUrl": HARBOR_TASKS_URL, "harborJobsUrl": HARBOR_JOBS_URL,
+            "videoId": os.getenv("YOUTUBE_VIDEO_ID", ""), "repoUrl": os.getenv("REPO_URL", "")}
+
+
+@app.get("/api/overview")
+def overview() -> dict:
+    return data.overview()
+
+
+@app.get("/api/tasks/{name}")
+def task(name: str) -> dict:
+    detail = data.task_detail(name, HARBOR_JOBS_URL)
+    if detail is None:
+        raise HTTPException(404, f"no task {name}")
+    return detail
+
+
+@app.get("/api/terminal/overview")
+def terminal_overview() -> dict:
+    return {"html": data.terminal_html()}
+
+
+@app.get("/api/terminal/tasks/{name}")
+def terminal_task(name: str) -> dict:
+    html = data.terminal_html(name)
+    if html is None:
+        raise HTTPException(404, f"no task {name}")
+    return {"html": html}
+
+
+class RunRequest(BaseModel):
+    tasks: int = 1
+
+
+@app.get("/api/run")
+def run_state() -> dict:
+    return runner.snapshot()
+
+
+@app.post("/api/run")
+def start_run(request: RunRequest) -> dict:
+    ok, message = runner.start(request.tasks)
+    if not ok:
+        raise HTTPException(409, message)
+    return runner.snapshot()
+
+
+@app.get("/api/run/stream")
+async def run_stream() -> StreamingResponse:
+    async def events():
+        seen, idle = -1, 0
+        while True:
+            if runner.version != seen:
+                seen = runner.version
+                yield f"data: {json.dumps(runner.snapshot(), default=str)}\n\n"
+                idle = 0
+            else:
+                idle += 1
+                if idle % 30 == 0:  # keep proxies from closing a quiet stream
+                    yield ": ping\n\n"
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

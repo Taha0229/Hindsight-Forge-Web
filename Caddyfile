@@ -1,0 +1,36 @@
+# The site, plus Harbor's own viewers on their own addresses (they only work at the root of an address).
+# On the VM each address is a hostname and Caddy gets HTTPS certificates for it; locally they are
+# http://localhost:<port>.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	handle /api/* {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+	handle {
+		root * /srv/www
+		try_files {path} {path}.html {path}/index.html /index.html
+		file_server
+	}
+}
+
+# The viewers can also start Harbor jobs and AI summaries: visitors may only read.
+{$HARBOR_TASKS_ADDRESS} {
+	encode zstd gzip
+	@write not method GET HEAD
+	respond @write "This viewer is read-only." 403
+	reverse_proxy harbor-tasks:8081
+}
+
+{$HARBOR_JOBS_ADDRESS} {
+	encode zstd gzip
+	@write not method GET HEAD
+	respond @write "This viewer is read-only." 403
+	reverse_proxy harbor-jobs:8082
+}

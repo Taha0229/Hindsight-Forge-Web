@@ -1,0 +1,9 @@
+node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/tsconfig.tsbuildinfo
+data/
+.env
+.env.local
+__pycache__/

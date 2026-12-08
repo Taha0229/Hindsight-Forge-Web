@@ -1,0 +1,56 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Forge from "@/components/Forge";
+import Hero from "@/components/Hero";
+import Inspector from "@/components/Inspector";
+import Library from "@/components/Library";
+import { Footer, Nav, Pipeline, RunLocally } from "@/components/Static";
+import { getJson, scrollToId } from "@/lib/api";
+import type { Config, Overview } from "@/lib/types";
+
+const DEFAULT_TASK = "click-write-dl-sort";
+
+export default function Page() {
+  const [config, setConfig] = useState<Config | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [selected, setSelected] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  const load = useCallback(() => {
+    getJson<Overview>("/api/overview").then((o) => {
+      setOverview(o);
+      setSelected((current) => current || (o.tasks.some((t) => t.name === DEFAULT_TASK) ? DEFAULT_TASK : o.tasks[0]?.name || ""));
+    }).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    getJson<Config>("/api/config").then(setConfig).catch(() => undefined);
+    load();
+  }, [load]);
+
+  const onRunFinished = useCallback(() => {
+    load();
+    setRefresh((r) => r + 1);
+  }, [load]);
+
+  function inspect(name: string) {
+    setSelected(name);
+    scrollToId("inspector");
+  }
+
+  return (
+    <>
+      <Nav />
+      <main>
+        <Hero overview={overview} videoId={config?.videoId ?? ""} />
+        <Forge onRunFinished={onRunFinished} />
+        <Library overview={overview} config={config} selected={selected} onInspect={inspect} refresh={refresh} />
+        <Inspector overview={overview} config={config} selected={selected} onSelect={setSelected} />
+        <Pipeline />
+        <RunLocally />
+      </main>
+      <Footer />
+    </>
+  );
+}

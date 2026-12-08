@@ -1,0 +1,63 @@
+# The Hindsight Forge site: Caddy serves the page and proxies the API and two Harbor viewers.
+# The API, the viewers and every pipeline run use the pipeline's own image (hindsight-forge).
+# The pipeline repo is mounted at the same path everywhere, so the containers the pipeline
+# starts through the host's Docker can mount its folders (Docker-outside-of-Docker).
+name: hindsight-forge-web
+
+x-pipeline-image: &pipeline-image
+  image: ${PIPELINE_IMAGE:-hindsight-forge}
+  entrypoint: []
+  restart: unless-stopped
+  working_dir: ${PIPELINE_DIR:?set PIPELINE_DIR in .env}
+
+services:
+  api:
+    <<: *pipeline-image
+    command: ["/opt/venv/bin/uvicorn", "app:app", "--app-dir", "/srv/api", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      PYTHONPATH: /srv/api:${PIPELINE_DIR}
+      WEB_DATA_DIR: ${WEB_DATA_DIR}
+      PIPELINE_IMAGE: ${PIPELINE_IMAGE:-hindsight-forge}
+      HARBOR_TASKS_URL: ${HARBOR_TASKS_URL:-}
+      HARBOR_JOBS_URL: ${HARBOR_JOBS_URL:-}
+      YOUTUBE_VIDEO_ID: ${YOUTUBE_VIDEO_ID:-}
+      DAILY_TASK_LIMIT: ${DAILY_TASK_LIMIT:-20}
+      MAX_TASKS_PER_RUN: ${MAX_TASKS_PER_RUN:-5}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${PIPELINE_DIR}:${PIPELINE_DIR}
+      - ${WEB_DATA_DIR:?set WEB_DATA_DIR in .env}:${WEB_DATA_DIR}
+      - ./api:/srv/api:ro
+
+  harbor-tasks:
+    <<: *pipeline-image
+    command: ["/opt/venv/bin/harbor", "view", "${PIPELINE_DIR}/tasks", "--tasks", "--no-build",
+              "--host", "0.0.0.0", "--port", "8081"]
+    volumes:
+      - ${PIPELINE_DIR}:${PIPELINE_DIR}:ro
+
+  harbor-jobs:
+    <<: *pipeline-image
+    command: ["/opt/venv/bin/harbor", "view", "${WEB_DATA_DIR}/harbor-jobs", "--jobs", "--no-build",
+              "--host", "0.0.0.0", "--port", "8082"]
+    volumes:
+      - ${PIPELINE_DIR}:${PIPELINE_DIR}:ro
+      - ${WEB_DATA_DIR}:${WEB_DATA_DIR}:ro
+    depends_on: [api]  # the API links each task's jobs into harbor-jobs/ at startup
+
+  web:
+    build: {context: ., dockerfile: web.Dockerfile}
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+      HARBOR_TASKS_ADDRESS: ${HARBOR_TASKS_ADDRESS}
+      HARBOR_JOBS_ADDRESS: ${HARBOR_JOBS_ADDRESS}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api, harbor-tasks, harbor-jobs]
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,5 @@
+# Local testing: plain HTTP on ports 8080 (site), 8081 (Harbor tasks) and 8082 (Harbor trials).
+#   docker compose -f docker-compose.yml -f compose.local.yml --env-file .env.local up -d --build
+services:
+  web:
+    ports: !override ["8080:8080", "8081:8081", "8082:8082"]
