@@ -31,6 +31,18 @@ export default function Page() {
     load();
   }, [load]);
 
+  // Tell the server about this visit once per browser session (it may post to Discord).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("hf-visited")) return;
+      sessionStorage.setItem("hf-visited", "1");
+    } catch { /* storage blocked: still count the visit */ }
+    fetch("/api/visit", {
+      method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ referrer: document.referrer }),
+    }).catch(() => undefined);
+  }, []);
+
   const onRunFinished = useCallback(() => {
     load();
     setRefresh((r) => r + 1);

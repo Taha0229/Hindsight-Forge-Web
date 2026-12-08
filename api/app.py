@@ -4,11 +4,12 @@ import asyncio
 import json
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 import data
+import notify
 from runner import runner
 
 HARBOR_TASKS_URL = os.getenv("HARBOR_TASKS_URL", "").rstrip("/")
@@ -53,6 +54,21 @@ def terminal_task(name: str) -> dict:
     if html is None:
         raise HTTPException(404, f"no task {name}")
     return {"html": html}
+
+
+class Visit(BaseModel):
+    referrer: str = ""
+
+
+@app.post("/api/visit", status_code=204)
+def visit(body: Visit, request: Request, background: BackgroundTasks) -> Response:
+    """The page calls this once per browser session; it may post a line to Discord (see notify.py)."""
+    user_agent = request.headers.get("user-agent", "")
+    # Caddy replaces X-Forwarded-For with the real client address, so a visitor can't fake it.
+    visitor = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
+    if notify.should_notify(visitor, user_agent):
+        background.add_task(notify.send, notify.visit_message(body.referrer, user_agent, request.headers.get("host", "")))
+    return Response(status_code=204)
 
 
 class RunRequest(BaseModel):

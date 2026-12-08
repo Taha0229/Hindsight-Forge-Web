@@ -42,6 +42,10 @@ under the task's name (Harbor's viewer refuses a job whose real path is outside 
 Runs are limited to one at a time and `DAILY_TASK_LIMIT` tasks a day (20 by default). The Harbor viewers accept only
 `GET` requests, because they can also start jobs and AI summaries.
 
+With `DISCORD_WEBHOOK_URL` set, the API posts a line to that Discord channel when someone opens the site: once per
+visitor per half hour, at most 30 an hour, and never for bots. The page only calls `/api/visit`, so the webhook URL
+stays on the server.
+
 ## Deploy on a VM
 
 You need Docker with the Compose plugin, ports 80 and 443 open, and a hostname for the machine. Without a domain,
