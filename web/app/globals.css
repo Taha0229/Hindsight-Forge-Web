@@ -130,7 +130,7 @@ button { font-family: inherit; }
 .counts b { display: block; font-size: 22px; font-weight: 800; }
 .logbox { padding: 14px 22px 18px; border-top: 1px solid var(--dark-line); gap: 6px; }
 .logline { font: 12px/1.5 var(--mono); color: #c9d1dd; overflow-wrap: anywhere; }
-.logline.warning { color: #f2c14e; } .logline.error { color: #ff8a84; }
+.logline.lvl-warning { color: #f2c14e; } .logline.lvl-error, .logline.lvl-critical { color: #ff8a84; }
 .logline .t { color: #6b7587; margin-right: 8px; }
 .raw { max-height: 520px; overflow: auto; padding: 16px 22px; font: 12px/1.5 var(--mono); color: #c9d1dd; white-space: pre-wrap; margin: 0; }
 

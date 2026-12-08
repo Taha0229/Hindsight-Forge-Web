@@ -185,11 +185,11 @@ export default function Forge({ onRunFinished }: { onRunFinished: () => void }) 
                 <div className="logbox stack">
                   <div className="label-dark">LOG</div>
                   {state?.log.length ? state.log.slice(-12).map((line, i) => (
-                    <div key={i} className={`logline ${line.level.toLowerCase()}`}>
+                    <div key={i} className={`logline lvl-${line.level.toLowerCase()}`}>
                       <span className="t">{new Date(line.time * 1000).toLocaleTimeString([], { hour12: false })}</span>{line.message}
                     </div>
                   )) : <div className="logline" style={{ color: "#7d8798" }}>The pipeline&apos;s step messages appear here.</div>}
-                  {state?.status === "failed" && state.error && <div className="logline error">{state.error}</div>}
+                  {state?.status === "failed" && state.error && <div className="logline lvl-error">{state.error}</div>}
                 </div>
               </>
             )}
