@@ -1,0 +1,207 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { cn } from "cn";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getJson } from "@/lib/api";
+import type { Config, Overview, TaskDetail } from "@/lib/types";
+import { HarborLink, KV, Section, SectionHeader, StatusBadge, View, ViewToggle, ratioTone } from "./shared";
+import { TerminalHtml } from "./terminal";
+
+function fmt(value: number | null | undefined) {
+  return value === null || value === undefined ? "–" : value.toFixed(value % 1 ? 3 : 1).replace(/0+$/, "").replace(/\.$/, ".0");
+}
+
+const TONE_TEXT = { ok: "text-ok", warn: "text-warn", bad: "text-bad", info: "text-info", mute: "text-muted-foreground" } as const;
+
+function CheckCard({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card className="gap-3 rounded-lg">
+      <CardHeader>
+        <CardTitle className="flex items-baseline gap-2 font-heading text-sm">{title}{aside}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">{children}</CardContent>
+    </Card>
+  );
+}
+
+export function Inspector({ overview, config, selected, onSelect }: {
+  overview: Overview | null;
+  config: Config | null;
+  selected: string;
+  onSelect: (name: string) => void;
+}) {
+  const [task, setTask] = useState<TaskDetail | null>(null);
+  const [view, setView] = useState<View>("web");
+  useEffect(() => {
+    if (!selected) return;
+    let live = true;
+    getJson<TaskDetail>(`/api/tasks/${selected}`).then((t) => live && setTask(t)).catch(() => live && setTask(null));
+    return () => {
+      live = false;
+    };
+  }, [selected]);
+  const harborTasks = config?.harborTasksUrl;
+
+  return (
+    <Section id="inspector">
+      <SectionHeader title="Task inspector" description="Everything recorded for one task: what the solver reads, the facts it was built from, every check and every retry." />
+
+      <div className="mb-6 flex flex-col gap-3 rounded-lg border bg-card p-3 md:flex-row md:items-center">
+        <div className="flex min-w-0 items-center gap-3">
+          <Label htmlFor="task-pick" className="shrink-0 text-muted-foreground">Task</Label>
+          <Select value={selected} onValueChange={onSelect}>
+            <SelectTrigger id="task-pick" className="w-full font-mono text-[13px] md:w-[320px]">
+              <SelectValue placeholder="Choose a task" />
+            </SelectTrigger>
+            <SelectContent>
+              {overview?.tasks.map((t) => <SelectItem key={t.name} value={t.name} className="font-mono text-[13px]">{t.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 md:ml-auto">
+          <ViewToggle value={view} onChange={setView} label="Inspector view style" />
+          <HarborLink href={harborTasks && selected ? `${harborTasks}/task-definitions/${selected}` : null}>Task in Harbor</HarborLink>
+          <HarborLink href={task?.harborJobs.oracle}>Oracle trial</HarborLink>
+          <HarborLink href={task?.harborJobs.nop}>Nop trial</HarborLink>
+        </div>
+      </div>
+
+      {view === "terminal" && selected ? <TerminalHtml path={`/api/terminal/tasks/${selected}`} /> : !task ? (
+        <div className="space-y-3"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-72 w-full" /></div>
+      ) : (
+        <>
+          <div className="mb-5 space-y-2">
+            <h3 className="text-xl font-semibold">{task.title}</h3>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11.5px]">
+              <KV k="package" v={task.package} />
+              <KV k="commit" v={task.commit} />
+              <KV k="run" v={task.runId} />
+              <KV k="files" v={task.files.join(", ")} />
+            </div>
+          </div>
+
+          <Tabs defaultValue="instruction" className="gap-4">
+            <TabsList variant="line" className="h-10 w-full justify-start gap-1 overflow-x-auto rounded-none border-b p-0">
+              <TabsTrigger value="instruction" className="flex-none px-3 after:bottom-0! data-[state=active]:text-foreground">Instruction</TabsTrigger>
+              <TabsTrigger value="spec" className="flex-none px-3 after:bottom-0! data-[state=active]:text-foreground">Goal spec <span className="font-mono text-[11px] text-faint">{task.facts.length}</span></TabsTrigger>
+              <TabsTrigger value="checks" className="flex-none px-3 after:bottom-0! data-[state=active]:text-foreground">Checks</TabsTrigger>
+              <TabsTrigger value="timeline" className="flex-none px-3 after:bottom-0! data-[state=active]:text-foreground">Timeline <span className="font-mono text-[11px] text-faint">{task.events.length}</span></TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="instruction">
+              <div className="rounded-lg border bg-card p-6">
+                <p className="mb-4 font-mono text-[11px] tracking-wider text-faint uppercase">instruction.md · all the solver sees</p>
+                <div className="md max-w-3xl" dangerouslySetInnerHTML={{ __html: task.instructionHtml }} />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="spec">
+              <div className="overflow-hidden rounded-lg border">
+                <p className="border-b px-4 py-3 text-xs text-muted-foreground">Each fact is measured on the original code (S₀) and the agent&apos;s feature (S₁). A fact must be false before and true after.</p>
+                <Table className="text-[13px]">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="w-12">Fact</TableHead>
+                      <TableHead>Statement</TableHead>
+                      <TableHead>S₀ observed (before)</TableHead>
+                      <TableHead>S₁ observed (after)</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {task.facts.map((f) => (
+                      <TableRow key={f.id} className="align-top">
+                        <TableCell className="font-mono font-semibold text-info">{f.id}</TableCell>
+                        <TableCell className="min-w-[280px] whitespace-normal leading-relaxed">{f.statement}</TableCell>
+                        <TableCell className="max-w-[260px] font-mono text-xs whitespace-normal break-words text-bad">{f.s0}</TableCell>
+                        <TableCell className="max-w-[300px] font-mono text-xs whitespace-normal break-words text-ok">{f.s1}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="checks">
+              <div className="grid gap-4 md:grid-cols-2">
+                <CheckCard title="Harbor and upstream">
+                  <div className="flex flex-wrap gap-1.5">
+                    <StatusBadge tone={task.harbor.oracle === 1 ? "ok" : "bad"}>oracle {fmt(task.harbor.oracle)}</StatusBadge>
+                    <StatusBadge tone={task.harbor.nop === 0 ? "ok" : "bad"}>nop {fmt(task.harbor.nop)}</StatusBadge>
+                    <StatusBadge tone="mute">F2P {task.f2p}</StatusBadge>
+                    <StatusBadge tone="mute">P2P {task.p2p.toLocaleString("en")}</StatusBadge>
+                  </div>
+                  <p className="text-[13px]">
+                    Upstream main <span className="font-mono text-xs">{task.upstream.mainCommit}</span>: feature tests passing there{" "}
+                    <StatusBadge tone={task.upstream.passingOnMain === 0 ? "ok" : "bad"}>{task.upstream.passingOnMain === 0 ? "none" : task.upstream.passingOnMain}</StatusBadge>
+                  </p>
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">{task.upstream.verdict}</p>
+                </CheckCard>
+                <CheckCard title="Red team">
+                  <div className="flex flex-wrap gap-1.5">
+                    <StatusBadge tone={task.redTeam.shortcutFound ? "bad" : "ok"}>shortcut found: {task.redTeam.shortcutFound ? "yes" : "no"}</StatusBadge>
+                    <StatusBadge tone="mute">attempt scored {fmt(task.redTeam.reward)}</StatusBadge>
+                    <StatusBadge tone="mute">force-pass conftest {fmt(task.redTeam.conftestReward)}</StatusBadge>
+                  </div>
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">{task.redTeam.judge}</p>
+                </CheckCard>
+                <CheckCard title="Mutation testing" aside={<span className={cn("font-mono text-xs", TONE_TEXT[ratioTone(task.mutation.score)])}>{task.mutation.score}</span>}>
+                  <ul className="divide-y">
+                    {task.mutation.mutants.map((m, i) => (
+                      <li key={i} className="flex items-start justify-between gap-3 py-2 text-[13px] leading-snug">
+                        <span className={cn(!m.valid && "text-faint")}>{m.description}</span>
+                        {m.valid ? <StatusBadge tone={m.killed ? "ok" : "bad"}>{m.killed ? "caught" : "survived"}</StatusBadge> : <StatusBadge tone="mute">invalid</StatusBadge>}
+                      </li>
+                    ))}
+                  </ul>
+                </CheckCard>
+                <CheckCard title="Blind solvers" aside={<span className={cn("font-mono text-xs", TONE_TEXT[ratioTone(task.solver.difficulty)])}>{task.solver.difficulty}</span>}>
+                  <Table className="text-[13px]">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="h-8 pl-0">Solver</TableHead><TableHead className="h-8">Reward</TableHead><TableHead className="h-8">Fairness judge</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {task.solver.runs.map((r, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="pl-0">{r.model}</TableCell>
+                          <TableCell><StatusBadge tone={r.reward === 1 ? "ok" : "bad"}>{fmt(r.reward)}</StatusBadge></TableCell>
+                          <TableCell className={cn("whitespace-normal", r.fairness ? "text-muted-foreground" : "text-faint")}>{r.fairness ?? "–"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <p className="text-xs text-muted-foreground">Solvers see only the instruction and the repo. The fairness judge runs only when a solver fails.</p>
+                </CheckCard>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="timeline">
+              <div className="rounded-lg border bg-card p-5">
+                <ol className="grid gap-x-8 md:grid-cols-2">
+                  {task.events.map((e, i) => {
+                    const at = e.text.indexOf(":");
+                    return (
+                      <li key={i} className={cn("grid grid-cols-[24px_minmax(0,1fr)] gap-2 border-l-2 border-transparent py-1 pl-2 font-mono text-[12.5px] leading-relaxed",
+                        e.repair && "border-warn bg-warn/5")}>
+                        <span className="text-right text-faint">{i + 1}</span>
+                        <span className="break-words text-muted-foreground"><span className="font-semibold text-foreground">{at > 0 ? e.text.slice(0, at) : e.text}</span>{at > 0 ? e.text.slice(at) : ""}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><span className="h-3 w-0.5 bg-warn" aria-hidden="true" />Highlighted rows are repairs: a check sent the tests back to be rewritten.</p>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </>
+      )}
+    </Section>
+  );
+}

@@ -1,4 +1,4 @@
-export type Config = { harborTasksUrl: string; harborJobsUrl: string; videoId: string; repoUrl: string };
+export type Config = { harborTasksUrl: string; harborJobsUrl: string; videoId: string; repoUrl: string; minutesPerTask: number };
 
 export type TaskRow = {
   n: number;

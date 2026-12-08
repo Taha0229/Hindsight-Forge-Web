@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Forge from "@/components/Forge";
-import Hero from "@/components/Hero";
-import Inspector from "@/components/Inspector";
-import Library from "@/components/Library";
-import { Footer, Nav, Pipeline, RunLocally } from "@/components/Static";
+import { Forge } from "@/components/site/forge";
+import { SiteFooter, SiteHeader } from "@/components/site/header";
+import { Hero } from "@/components/site/hero";
+import { Inspector } from "@/components/site/inspector";
+import { Library } from "@/components/site/library";
+import { Pipeline, RunLocally } from "@/components/site/pipeline";
 import { getJson, scrollToId } from "@/lib/api";
 import type { Config, Overview } from "@/lib/types";
 
@@ -41,16 +42,19 @@ export default function Page() {
 
   return (
     <>
-      <Nav />
+      <a href="#forge" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
+        Skip to the Forge
+      </a>
+      <SiteHeader />
       <main>
         <Hero overview={overview} videoId={config?.videoId ?? ""} />
-        <Forge onRunFinished={onRunFinished} />
+        <Forge onRunFinished={onRunFinished} minutesPerTask={config?.minutesPerTask} />
         <Library overview={overview} config={config} selected={selected} onInspect={inspect} refresh={refresh} />
         <Inspector overview={overview} config={config} selected={selected} onSelect={setSelected} />
         <Pipeline />
         <RunLocally />
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

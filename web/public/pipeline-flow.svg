@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1426" role="img" aria-label="A task ships only after every check passes; failures loop back" font-family="Figtree, Arial, Helvetica, sans-serif" font-size="13">
-<defs><marker id="tfa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a93a3"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1426" role="img" aria-label="A task ships only after every check passes; failures loop back" font-family="IBM Plex Sans, Arial, Helvetica, sans-serif" font-size="13">
+<defs><marker id="tfa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a1a1aa"/></marker></defs>
 <rect width="760" height="1426" fill="#ffffff"/>
-<text x="24" y="30" font-size="15" font-weight="600" fill="#10141a" text-anchor="start">A task ships only after every check passes; failures loop back</text>
-<text x="24" y="50" font-size="11.5" fill="#5b6577" text-anchor="start">Down = yes · right = fix the tests and re-run from oracle · left = drop and explore again</text>
-<g fill="none" stroke="#8a93a3" stroke-width="1.25">
+<text x="24" y="30" font-size="15" font-weight="600" fill="#09090b" text-anchor="start">A task ships only after every check passes; failures loop back</text>
+<text x="24" y="50" font-size="11.5" fill="#71717a" text-anchor="start">Down = yes · right = fix the tests and re-run from oracle · left = drop and explore again</text>
+<g fill="none" stroke="#a1a1aa" stroke-width="1.25">
 <path d="M270 106V134" marker-end="url(#tfa)"/>
 <path d="M270 178V206" marker-end="url(#tfa)"/>
 <path d="M270 250V278" marker-end="url(#tfa)"/>
@@ -43,78 +43,78 @@
 <path d="M32 1308V228H140.0" marker-end="url(#tfa)"/>
 <path d="M400.0 220H432.0V236H400.0" marker-end="url(#tfa)"/>
 </g>
-<text x="563.0" y="652" font-size="11.5" fill="#5b6577" text-anchor="middle">fix, then re-run from oracle</text>
-<rect x="140.0" y="62.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="88" font-size="13" fill="#10141a" text-anchor="middle">1–2. Pin commit, build S₀</text>
-<rect x="140.0" y="134.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="160" font-size="13" fill="#10141a" text-anchor="middle">3. Map repo, test profile</text>
-<rect x="140.0" y="206.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="225" font-size="13" font-weight="600" fill="#10141a" text-anchor="middle">4. Explore → S₁</text>
-<text x="270" y="241" font-size="11.5" fill="#5b6577" text-anchor="middle">existing tests pass · updates memory</text>
-<text x="442.0" y="226" font-size="11.5" fill="#5b6577" text-anchor="start">existing tests fail: fix (max 2)</text>
-<text x="442.0" y="242" font-size="11.5" fill="#5b6577" text-anchor="start">still failing: drop, explore again</text>
-<rect x="140.0" y="278.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="304" font-size="13" fill="#10141a" text-anchor="middle">5–6. Patch, diff, noise filter</text>
-<rect x="140.0" y="350.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="376" font-size="13" fill="#10141a" text-anchor="middle">7. Goal spec: facts + probes</text>
-<polygon points="140,444 270,420 400,444 270,468" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="448" font-size="13" fill="#10141a" text-anchor="middle">8. Distinct from accepted?</text>
-<rect x="140.0" y="494.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="513" font-size="13" fill="#10141a" text-anchor="middle">9. Validate facts</text>
-<text x="270" y="529" font-size="11.5" fill="#5b6577" text-anchor="middle">S₁ true, S₀ false; else revise once</text>
-<rect x="140.0" y="566.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="592" font-size="13" fill="#10141a" text-anchor="middle">10. Write the instruction</text>
-<text x="416.0" y="592" font-size="11.5" fill="#5b6577" text-anchor="start">written once, never rewritten</text>
-<rect x="140.0" y="638.0" width="260" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="664" font-size="13" fill="#10141a" text-anchor="middle">11. Write the tests</text>
-<polygon points="140,732 270,708 400,732 270,756" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="736" font-size="13" fill="#10141a" text-anchor="middle">12. Oracle = 1.0?</text>
-<polygon points="140,804 270,780 400,804 270,828" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="808" font-size="13" fill="#10141a" text-anchor="middle">13. Nop = 0.0 per test?</text>
-<polygon points="140,876 270,852 400,876 270,900" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="880" font-size="13" fill="#10141a" text-anchor="middle">14. Not already upstream?</text>
-<polygon points="140,948 270,924 400,948 270,972" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="952" font-size="13" fill="#10141a" text-anchor="middle">15. All mutants caught?</text>
-<polygon points="140,1020 270,996 400,1020 270,1044" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="1024" font-size="13" fill="#10141a" text-anchor="middle">16. All shortcuts fail?</text>
-<polygon points="140,1092 270,1068 400,1092 270,1116" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="1096" font-size="13" fill="#10141a" text-anchor="middle">17. Fair to blind solvers?</text>
-<polygon points="140,1164 270,1140 400,1164 270,1188" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="1168" font-size="13" fill="#10141a" text-anchor="middle">Harbor: oracle 1, nop 0?</text>
-<rect x="140.0" y="1214.0" width="260" height="44" rx="8" fill="#0a5cff" fill-opacity="0.12" stroke="#0a5cff" stroke-width="2"/>
-<text x="270" y="1233" font-size="13" font-weight="600" fill="#10141a" text-anchor="middle">Accept, record difficulty</text>
-<text x="270" y="1249" font-size="11.5" fill="#5b6577" text-anchor="middle">copied to tasks/ and evidence/</text>
-<polygon points="140,1308 270,1284 400,1308 270,1332" fill="#ffffff" stroke="#8a93a3" stroke-width="1.25"/>
-<text x="270" y="1312" font-size="13" fill="#10141a" text-anchor="middle">Enough tasks accepted?</text>
-<text x="416.0" y="1312" font-size="11.5" fill="#5b6577" text-anchor="start">also ends when explorations run out</text>
-<rect x="140.0" y="1358.0" width="260" height="44" rx="8" fill="#0a5cff" fill-opacity="0.12" stroke="#0a5cff" stroke-width="2"/>
-<text x="270" y="1384" font-size="13" font-weight="600" fill="#10141a" text-anchor="middle">Ship the task packages</text>
-<rect x="450.0" y="710.0" width="220" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25" stroke-dasharray="4 3"/>
-<text x="560" y="729" font-size="13" fill="#10141a" text-anchor="middle">Rewrite tests (max 3)</text>
-<text x="560" y="745" font-size="11.5" fill="#5b6577" text-anchor="middle">shown the failing tests</text>
-<rect x="450.0" y="782.0" width="220" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25" stroke-dasharray="4 3"/>
-<text x="560" y="801" font-size="13" fill="#10141a" text-anchor="middle">Rewrite tests (max 1)</text>
-<text x="560" y="817" font-size="11.5" fill="#5b6577" text-anchor="middle">still passing: out of F2P</text>
-<rect x="450.0" y="926.0" width="220" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25" stroke-dasharray="4 3"/>
-<text x="560" y="945" font-size="13" fill="#10141a" text-anchor="middle">Add tests (max 1)</text>
-<text x="560" y="961" font-size="11.5" fill="#5b6577" text-anchor="middle">to catch each survivor</text>
-<rect x="450.0" y="998.0" width="220" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25" stroke-dasharray="4 3"/>
-<text x="560" y="1017" font-size="13" fill="#10141a" text-anchor="middle">Strengthen tests (max 1)</text>
-<text x="560" y="1033" font-size="11.5" fill="#5b6577" text-anchor="middle">a shortcut scored 1.0</text>
-<rect x="450.0" y="1070.0" width="220" height="44" rx="8" fill="none" stroke="#8a93a3" stroke-width="1.25" stroke-dasharray="4 3"/>
-<text x="560" y="1089" font-size="13" fill="#10141a" text-anchor="middle">Loosen tests (max 1)</text>
-<text x="560" y="1105" font-size="11.5" fill="#5b6577" text-anchor="middle">a judge found them unfair</text>
-<text x="560" y="1132" font-size="11.5" fill="#5b6577" text-anchor="middle">15–17 out of rounds: the task goes on</text>
-<text x="425.0" y="724" font-size="11.5" fill="#5b6577" text-anchor="middle">no</text>
-<text x="425.0" y="796" font-size="11.5" fill="#5b6577" text-anchor="middle">no</text>
-<text x="425.0" y="940" font-size="11.5" fill="#5b6577" text-anchor="middle">no</text>
-<text x="425.0" y="1012" font-size="11.5" fill="#5b6577" text-anchor="middle">no</text>
-<text x="425.0" y="1084" font-size="11.5" fill="#5b6577" text-anchor="middle">no</text>
-<text x="86.0" y="292" font-size="11.5" fill="#5b6577" text-anchor="middle">noise only</text>
-<text x="86.0" y="436" font-size="11.5" fill="#5b6577" text-anchor="middle">no: drop</text>
-<text x="86.0" y="508" font-size="11.5" fill="#5b6577" text-anchor="middle">no facts hold</text>
-<text x="86.0" y="724" font-size="11.5" fill="#5b6577" text-anchor="middle">out of rounds</text>
-<text x="86.0" y="868" font-size="11.5" fill="#5b6577" text-anchor="middle">no: drop</text>
-<text x="86.0" y="1156" font-size="11.5" fill="#5b6577" text-anchor="middle">no: drop</text>
-<text x="86.0" y="1300" font-size="11.5" fill="#5b6577" text-anchor="middle">no: explore</text>
+<text x="563.0" y="652" font-size="11.5" fill="#71717a" text-anchor="middle">fix, then re-run from oracle</text>
+<rect x="140.0" y="62.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="88" font-size="13" fill="#09090b" text-anchor="middle">1–2. Pin commit, build S₀</text>
+<rect x="140.0" y="134.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="160" font-size="13" fill="#09090b" text-anchor="middle">3. Map repo, test profile</text>
+<rect x="140.0" y="206.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="225" font-size="13" font-weight="600" fill="#09090b" text-anchor="middle">4. Explore → S₁</text>
+<text x="270" y="241" font-size="11.5" fill="#71717a" text-anchor="middle">existing tests pass · updates memory</text>
+<text x="442.0" y="226" font-size="11.5" fill="#71717a" text-anchor="start">existing tests fail: fix (max 2)</text>
+<text x="442.0" y="242" font-size="11.5" fill="#71717a" text-anchor="start">still failing: drop, explore again</text>
+<rect x="140.0" y="278.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="304" font-size="13" fill="#09090b" text-anchor="middle">5–6. Patch, diff, noise filter</text>
+<rect x="140.0" y="350.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="376" font-size="13" fill="#09090b" text-anchor="middle">7. Goal spec: facts + probes</text>
+<polygon points="140,444 270,420 400,444 270,468" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="448" font-size="13" fill="#09090b" text-anchor="middle">8. Distinct from accepted?</text>
+<rect x="140.0" y="494.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="513" font-size="13" fill="#09090b" text-anchor="middle">9. Validate facts</text>
+<text x="270" y="529" font-size="11.5" fill="#71717a" text-anchor="middle">S₁ true, S₀ false; else revise once</text>
+<rect x="140.0" y="566.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="592" font-size="13" fill="#09090b" text-anchor="middle">10. Write the instruction</text>
+<text x="416.0" y="592" font-size="11.5" fill="#71717a" text-anchor="start">written once, never rewritten</text>
+<rect x="140.0" y="638.0" width="260" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="664" font-size="13" fill="#09090b" text-anchor="middle">11. Write the tests</text>
+<polygon points="140,732 270,708 400,732 270,756" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="736" font-size="13" fill="#09090b" text-anchor="middle">12. Oracle = 1.0?</text>
+<polygon points="140,804 270,780 400,804 270,828" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="808" font-size="13" fill="#09090b" text-anchor="middle">13. Nop = 0.0 per test?</text>
+<polygon points="140,876 270,852 400,876 270,900" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="880" font-size="13" fill="#09090b" text-anchor="middle">14. Not already upstream?</text>
+<polygon points="140,948 270,924 400,948 270,972" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="952" font-size="13" fill="#09090b" text-anchor="middle">15. All mutants caught?</text>
+<polygon points="140,1020 270,996 400,1020 270,1044" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="1024" font-size="13" fill="#09090b" text-anchor="middle">16. All shortcuts fail?</text>
+<polygon points="140,1092 270,1068 400,1092 270,1116" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="1096" font-size="13" fill="#09090b" text-anchor="middle">17. Fair to blind solvers?</text>
+<polygon points="140,1164 270,1140 400,1164 270,1188" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="1168" font-size="13" fill="#09090b" text-anchor="middle">Harbor: oracle 1, nop 0?</text>
+<rect x="140.0" y="1214.0" width="260" height="44" rx="0" fill="#16a34a" fill-opacity="0.12" stroke="#16a34a" stroke-width="2"/>
+<text x="270" y="1233" font-size="13" font-weight="600" fill="#09090b" text-anchor="middle">Accept, record difficulty</text>
+<text x="270" y="1249" font-size="11.5" fill="#71717a" text-anchor="middle">copied to tasks/ and evidence/</text>
+<polygon points="140,1308 270,1284 400,1308 270,1332" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+<text x="270" y="1312" font-size="13" fill="#09090b" text-anchor="middle">Enough tasks accepted?</text>
+<text x="416.0" y="1312" font-size="11.5" fill="#71717a" text-anchor="start">also ends when explorations run out</text>
+<rect x="140.0" y="1358.0" width="260" height="44" rx="0" fill="#16a34a" fill-opacity="0.12" stroke="#16a34a" stroke-width="2"/>
+<text x="270" y="1384" font-size="13" font-weight="600" fill="#09090b" text-anchor="middle">Ship the task packages</text>
+<rect x="450.0" y="710.0" width="220" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25" stroke-dasharray="4 3"/>
+<text x="560" y="729" font-size="13" fill="#09090b" text-anchor="middle">Rewrite tests (max 3)</text>
+<text x="560" y="745" font-size="11.5" fill="#71717a" text-anchor="middle">shown the failing tests</text>
+<rect x="450.0" y="782.0" width="220" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25" stroke-dasharray="4 3"/>
+<text x="560" y="801" font-size="13" fill="#09090b" text-anchor="middle">Rewrite tests (max 1)</text>
+<text x="560" y="817" font-size="11.5" fill="#71717a" text-anchor="middle">still passing: out of F2P</text>
+<rect x="450.0" y="926.0" width="220" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25" stroke-dasharray="4 3"/>
+<text x="560" y="945" font-size="13" fill="#09090b" text-anchor="middle">Add tests (max 1)</text>
+<text x="560" y="961" font-size="11.5" fill="#71717a" text-anchor="middle">to catch each survivor</text>
+<rect x="450.0" y="998.0" width="220" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25" stroke-dasharray="4 3"/>
+<text x="560" y="1017" font-size="13" fill="#09090b" text-anchor="middle">Strengthen tests (max 1)</text>
+<text x="560" y="1033" font-size="11.5" fill="#71717a" text-anchor="middle">a shortcut scored 1.0</text>
+<rect x="450.0" y="1070.0" width="220" height="44" rx="0" fill="none" stroke="#a1a1aa" stroke-width="1.25" stroke-dasharray="4 3"/>
+<text x="560" y="1089" font-size="13" fill="#09090b" text-anchor="middle">Loosen tests (max 1)</text>
+<text x="560" y="1105" font-size="11.5" fill="#71717a" text-anchor="middle">a judge found them unfair</text>
+<text x="560" y="1132" font-size="11.5" fill="#71717a" text-anchor="middle">15–17 out of rounds: the task goes on</text>
+<text x="425.0" y="724" font-size="11.5" fill="#71717a" text-anchor="middle">no</text>
+<text x="425.0" y="796" font-size="11.5" fill="#71717a" text-anchor="middle">no</text>
+<text x="425.0" y="940" font-size="11.5" fill="#71717a" text-anchor="middle">no</text>
+<text x="425.0" y="1012" font-size="11.5" fill="#71717a" text-anchor="middle">no</text>
+<text x="425.0" y="1084" font-size="11.5" fill="#71717a" text-anchor="middle">no</text>
+<text x="86.0" y="292" font-size="11.5" fill="#71717a" text-anchor="middle">noise only</text>
+<text x="86.0" y="436" font-size="11.5" fill="#71717a" text-anchor="middle">no: drop</text>
+<text x="86.0" y="508" font-size="11.5" fill="#71717a" text-anchor="middle">no facts hold</text>
+<text x="86.0" y="724" font-size="11.5" fill="#71717a" text-anchor="middle">out of rounds</text>
+<text x="86.0" y="868" font-size="11.5" fill="#71717a" text-anchor="middle">no: drop</text>
+<text x="86.0" y="1156" font-size="11.5" fill="#71717a" text-anchor="middle">no: drop</text>
+<text x="86.0" y="1300" font-size="11.5" fill="#71717a" text-anchor="middle">no: explore</text>
 </svg>

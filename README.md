@@ -18,6 +18,9 @@ The page has five sections:
 Each dashboard has a **Terminal view** that shows the CLI's own output (Rich exported to HTML), and buttons that open
 the task or its oracle and nop trials in Harbor's viewer.
 
+The page is built with Next.js (static export), shadcn/ui and Tailwind. Its look follows Harbor's viewer: zinc
+greys, square corners and Google Sans Code, light or dark from the system setting.
+
 ## How it fits together
 
 ```
@@ -32,6 +35,9 @@ Browser ──HTTPS──► Caddy (web)
 
 The API, both viewers and every run use the pipeline's image (`hindsight-forge`). The pipeline repo is mounted at
 the same path in every container, so the containers a run starts through the host's Docker can mount its folders.
+
+Harbor saves each task's oracle and nop trials inside its run folder. The API copies them into `data/harbor-jobs`
+under the task's name (Harbor's viewer refuses a job whose real path is outside its jobs folder, so links do not work).
 
 Runs are limited to one at a time and `DAILY_TASK_LIMIT` tasks a day (20 by default). The Harbor viewers accept only
 `GET` requests, because they can also start jobs and AI summaries.
