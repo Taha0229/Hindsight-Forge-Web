@@ -7,6 +7,7 @@ import { Hero } from "@/components/site/hero";
 import { Inspector } from "@/components/site/inspector";
 import { Library } from "@/components/site/library";
 import { Pipeline, RunLocally } from "@/components/site/pipeline";
+import { Why } from "@/components/site/why";
 import { getJson, scrollToId } from "@/lib/api";
 import type { Config, Overview } from "@/lib/types";
 
@@ -51,6 +52,7 @@ export default function Page() {
         <Forge onRunFinished={onRunFinished} minutesPerTask={config?.minutesPerTask} />
         <Library overview={overview} config={config} selected={selected} onInspect={inspect} refresh={refresh} />
         <Inspector overview={overview} config={config} selected={selected} onSelect={setSelected} />
+        <Why overview={overview} />
         <Pipeline />
         <RunLocally />
       </main>

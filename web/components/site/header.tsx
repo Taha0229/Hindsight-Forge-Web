@@ -7,6 +7,7 @@ const LINKS = [
   ["forge", "Forge"],
   ["library", "Tasks"],
   ["inspector", "Inspector"],
+  ["why", "Why"],
   ["pipeline", "Pipeline"],
   ["run-locally", "Run locally"],
 ] as const;
