@@ -1,7 +1,9 @@
 """Read the pipeline's outputs (tasks/, evidence/, runs/) with its own dashboard code and shape them as JSON."""
 
 import io
+import json
 import os
+import shutil
 from collections import Counter
 from importlib.metadata import version
 from pathlib import Path
@@ -14,6 +16,7 @@ from hindsight_forge.config import DEFAULT_MODEL, RUNS_DIR, SOLVER_MODELS
 
 DATA_DIR = Path(os.getenv("WEB_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
 HARBOR_JOBS_DIR = DATA_DIR / "harbor-jobs"
+HARBOR_JOBS_SOURCES = DATA_DIR / "harbor-jobs.json"  # copied job -> the run folder it came from
 _markdown = MarkdownIt("commonmark", {"html": False})
 
 
@@ -126,7 +129,9 @@ def terminal_html(name: str | None = None) -> str | None:
 
 
 def sync_harbor_jobs() -> int:
-    """Link each accepted task's Harbor jobs (saved per run as task-oracle and task-nop) under its own name."""
+    """Copy each accepted task's Harbor jobs (saved per run as task-oracle and task-nop) under its own name.
+
+    Copies, not symlinks: Harbor's viewer refuses a job whose real path is outside its jobs folder."""
     HARBOR_JOBS_DIR.mkdir(parents=True, exist_ok=True)
     wanted = {}
     for t in hf.load_tasks():
@@ -135,13 +140,18 @@ def sync_harbor_jobs() -> int:
             for folder in (f"harden-{t['name']}", f"attempt-{t['attempt']}"):
                 source = run_dir / folder / "jobs" / f"task-{agent}"
                 if source.is_dir():
-                    wanted[f"{t['name']}-{agent}"] = source
+                    wanted[f"{t['name']}-{agent}"] = str(source)
                     break
-    for link in HARBOR_JOBS_DIR.iterdir():
-        if link.is_symlink() and (link.name not in wanted or Path(os.readlink(link)) != wanted[link.name]):
-            link.unlink()
+    copied = json.loads(HARBOR_JOBS_SOURCES.read_text()) if HARBOR_JOBS_SOURCES.exists() else {}
+    for entry in HARBOR_JOBS_DIR.iterdir():
+        stale = entry.name not in wanted or copied.get(entry.name) != wanted[entry.name]
+        if entry.is_symlink():
+            entry.unlink()
+        elif stale and entry.name in copied:
+            shutil.rmtree(entry)
     for name, source in wanted.items():
-        link = HARBOR_JOBS_DIR / name
-        if not link.is_symlink():
-            link.symlink_to(source, target_is_directory=True)
+        target = HARBOR_JOBS_DIR / name
+        if not target.exists():
+            shutil.copytree(source, target, symlinks=True)
+    HARBOR_JOBS_SOURCES.write_text(json.dumps(wanted, indent=1))
     return len(wanted)
