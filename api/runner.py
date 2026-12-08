@@ -99,6 +99,8 @@ class Runner:
                 return False, f"choose 1 to {MAX_PER_RUN} tasks"
             if self.busy():
                 return False, "a run is already going"
+            if not (BASE_DIR / ".env").is_file():
+                return False, "the server's API key is not set up yet"
             if not self.limits.take(tasks):
                 return False, "today's limit is used up"
             self.state = self._blank("starting")
