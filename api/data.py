@@ -58,6 +58,8 @@ def overview() -> dict:
     if not tasks:
         return {"tasks": [], "runs": len(runs)}
     first = tasks[0]
+    # Each repository release once (the prototype pipeline has no hf.repos: one repository).
+    releases = hf.repos(tasks) if hasattr(hf, "repos") else [first]
     files = Counter(f for t in tasks for f in t["files"])
     killed = [int(x) for t in tasks for x in t["mutation"].get("score", "0/0").split("/")]
     harbor_ok = sum(t["harbor"].get("oracle") == 1.0 and t["harbor"].get("nop") == 0.0 for t in tasks)
@@ -92,14 +94,15 @@ def overview() -> dict:
     summary = Counter(failure_kind(f["what"]) if f["kind"] == "caught" else f["kind"] for f in failures)
     return {
         "meta": {
-            "repo": f"{first['target']} {first['base_ref']}", "commit": first["base_commit"][:12],
+            "repo": " · ".join(f"{r['target']} {r['base_ref']}" for r in releases),
+            "commit": " · ".join(r["base_commit"][:12] for r in releases),
             "harbor": next((r["harbor"] for r in reversed(runs) if r["harbor"]), version("harbor")),
             "pipeline": pipeline_models(tasks), "solvers": [short_model(m) for m in columns],
             "solverRuns": sum(len(t["solver"].get("runs", [])) for t in tasks),
         },
         "tiles": {
             "tasks": len(tasks), "runs": len(runs), "files": len(files),
-            "f2p": sum(t["fail_to_pass"] for t in tasks), "p2p": first["pass_to_pass"],
+            "f2p": sum(t["fail_to_pass"] for t in tasks), "p2p": sum(r["pass_to_pass"] for r in releases),
             "killed": sum(killed[::2]), "mutants": sum(killed[1::2]), "harborOk": harbor_ok,
             "selfSolve": round(sum(g["mean"] for g in goals) / len(goals), 3) if goals else None,
             "learnable": sum(g["learnable"] for g in goals), "measured": len(goals),

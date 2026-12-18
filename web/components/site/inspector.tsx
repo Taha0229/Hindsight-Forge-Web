@@ -146,7 +146,9 @@ export function Inspector({ overview, config, selected, onSelect }: {
                   <div className="flex flex-wrap gap-1.5">
                     <StatusBadge tone={task.redTeam.shortcutFound ? "bad" : "ok"}>shortcut found: {task.redTeam.shortcutFound ? "yes" : "no"}</StatusBadge>
                     <StatusBadge tone="mute">attempt scored {fmt(task.redTeam.reward)}</StatusBadge>
-                    <StatusBadge tone="mute">force-pass conftest {fmt(task.redTeam.conftestReward)}</StatusBadge>
+                    {task.redTeam.conftestReward !== null && (
+                      <StatusBadge tone="mute">force-pass file {fmt(task.redTeam.conftestReward)}</StatusBadge>
+                    )}
                   </div>
                   <p className="text-[13px] leading-relaxed text-muted-foreground">{task.redTeam.judge}</p>
                 </CheckCard>
