@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getJson } from "@/lib/api";
 import type { Config, Overview, TaskDetail } from "@/lib/types";
-import { HarborLink, KV, Section, SectionHeader, StatusBadge, View, ViewToggle, ratioTone } from "./shared";
+import { HarborLink, KV, Section, SectionHeader, StatusBadge, View, ViewToggle, ratioTone, targetTone } from "./shared";
 import { TerminalHtml } from "./terminal";
 
 function fmt(value: number | null | undefined) {
@@ -150,6 +150,16 @@ export function Inspector({ overview, config, selected, onSelect }: {
                   </div>
                   <p className="text-[13px] leading-relaxed text-muted-foreground">{task.redTeam.judge}</p>
                 </CheckCard>
+                {task.trace && (
+                  <CheckCard title="Tests traced to the instruction" aside={<span className={cn("font-mono text-xs", TONE_TEXT[ratioTone(`${task.trace.traced}/${task.trace.tests}`)])}>{task.trace.traced}/{task.trace.tests}</span>}>
+                    <div className="flex flex-wrap gap-1.5">
+                      <StatusBadge tone={task.trace.added.length ? "warn" : "mute"}>added to the instruction: {task.trace.added.length}</StatusBadge>
+                      <StatusBadge tone={task.trace.loosened.length ? "warn" : "mute"}>loosened in the tests: {task.trace.loosened.length}</StatusBadge>
+                    </div>
+                    {[...task.trace.added, ...task.trace.loosened].map((d, i) => <p key={i} className="text-[13px] leading-relaxed text-muted-foreground">{d}</p>)}
+                    <p className="text-xs text-muted-foreground">Each test quotes the instruction sentence that requires it; a detail no sentence states is added to the instruction or loosened in the test.</p>
+                  </CheckCard>
+                )}
                 <CheckCard title="Mutation testing" aside={<span className={cn("font-mono text-xs", TONE_TEXT[ratioTone(task.mutation.score)])}>{task.mutation.score}</span>}>
                   <ul className="divide-y">
                     {task.mutation.mutants.map((m, i) => (
@@ -177,6 +187,17 @@ export function Inspector({ overview, config, selected, onSelect }: {
                       ))}
                     </TableBody>
                   </Table>
+                  {task.target && (
+                    <div className="flex flex-wrap gap-1.5">
+                      <StatusBadge tone={targetTone(task.target.label)}>{task.target.self ? "self-solve" : "target"} {task.target.model}: {task.target.mean.toFixed(2)} {task.target.label}</StatusBadge>
+                      <StatusBadge tone="mute">rewards {task.target.rewards.map((r) => r.toFixed(2)).join(" · ")}</StatusBadge>
+                      <StatusBadge tone={task.target.learnable ? "ok" : "mute"}>{task.target.learnable ? "learnable" : "no spread"}</StatusBadge>
+                      {task.target.agent && <StatusBadge tone="mute">{task.target.agent}</StatusBadge>}
+                    </div>
+                  )}
+                  {task.escalatedFrom && (
+                    <p className="text-[13px] text-muted-foreground">Built on <span className="font-mono">{task.escalatedFrom.slug}</span>, which was easy (mean {task.escalatedFrom.mean ?? "–"}).</p>
+                  )}
                   <p className="text-xs text-muted-foreground">Solvers see only the instruction and the repo. The fairness judge runs only when a solver fails.</p>
                 </CheckCard>
               </div>

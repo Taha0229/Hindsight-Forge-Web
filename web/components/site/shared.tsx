@@ -25,6 +25,12 @@ export function StatusBadge({ tone, children, className }: { tone: Tone; childre
 }
 
 /** "3/5" → ok when complete, warn when partial, bad when none. */
+/** easy for the target model is the weak spot (no learning signal); harder is what the factory is for. */
+export function targetTone(label: string | null | undefined): Tone {
+  if (!label) return "mute";
+  return label === "easy" ? "warn" : "ok";
+}
+
 export function ratioTone(text: string | null | undefined): Tone {
   if (!text) return "mute";
   const [done, total] = text.split("/").map(Number);

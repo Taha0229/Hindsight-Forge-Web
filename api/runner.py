@@ -147,7 +147,7 @@ class Runner:
                      maxExplorations=event["max_explorations"])
         elif kind == "step":
             node, status = event["node"], event["status"]
-            if node == N.EXPLORE.value and status == "running":  # a new exploration: reset the per-task steps
+            if node in (N.EXPLORE.value, "escalate") and status == "running":  # a new feature: reset per-task steps
                 s["steps"] = {k: v for k, v in s["steps"].items() if k in SETUP}
             s["steps"][node] = {"status": status, "runs": event.get("runs", 1)}
         elif kind == "state":

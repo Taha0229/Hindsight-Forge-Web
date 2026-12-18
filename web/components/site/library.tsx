@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Config, Overview } from "@/lib/types";
-import { HarborLink, KV, Section, SectionHeader, StatusBadge, Tone, View, ViewToggle, ratioTone } from "./shared";
+import { HarborLink, KV, Section, SectionHeader, StatusBadge, Tone, View, ViewToggle, ratioTone, targetTone } from "./shared";
 import { TerminalHtml } from "./terminal";
 
 const KIND_TONE: Record<string, Tone> = { setup: "bad", dropped: "bad", spec: "info" };
@@ -45,7 +45,7 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
             <KV k="solver runs" v={overview.meta.solverRuns} />
           </div>
 
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-3 lg:grid-cols-6">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-4 lg:grid-cols-7">
             {([
               [String(t.tasks), "tasks accepted", `${t.runs} runs`, ""],
               [String(t.files), "source files", "touched by features", ""],
@@ -53,6 +53,8 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
               [t.p2p.toLocaleString("en"), "regression tests", "must keep passing", ""],
               [`${t.killed}/${t.mutants}`, "mutants caught", "broken code caught", t.killed === t.mutants ? "text-ok" : "text-warn"],
               [`${t.harborOk}/${t.tasks}`, "Harbor matrix", "oracle 1.0 · nop 0.0", t.harborOk === t.tasks ? "text-ok" : "text-warn"],
+              [t.selfSolve == null ? "–" : t.selfSolve.toFixed(2), "self-solve", `mean blind reward · learnable ${t.learnable}/${t.measured}`,
+                t.selfSolve == null ? "" : t.selfSolve >= 0.95 ? "text-warn" : "text-ok"],
             ] as const).map(([value, label, sub, tone]) => (
               <div key={label} className="bg-background px-4 py-3.5">
                 <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -82,6 +84,7 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
                   <TableHead>Mutants</TableHead>
                   <TableHead>Red team</TableHead>
                   {overview.meta.solvers.map((s) => <TableHead key={s}>{s}</TableHead>)}
+                  <TableHead title="The target model's mean blind reward and difficulty">Target</TableHead>
                   <TableHead>Retries</TableHead>
                   <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
@@ -102,6 +105,11 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
                     <TableCell><StatusBadge tone={ratioTone(row.mutants)}>{row.mutants || "–"}</StatusBadge></TableCell>
                     <TableCell><StatusBadge tone={row.redTeam === "held" ? "ok" : row.redTeam ? "bad" : "mute"}>{row.redTeam ?? "–"}</StatusBadge></TableCell>
                     {row.solvers.map((s, i) => <TableCell key={i}><StatusBadge tone={ratioTone(s)}>{s || "–"}</StatusBadge></TableCell>)}
+                    <TableCell>
+                      <StatusBadge tone={targetTone(row.target?.label)}>
+                        {row.target ? `${row.target.mean.toFixed(2)} ${row.target.label}` : "–"}
+                      </StatusBadge>
+                    </TableCell>
                     <TableCell><StatusBadge tone={row.retries ? "warn" : "mute"}>{row.retries}</StatusBadge></TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1.5">

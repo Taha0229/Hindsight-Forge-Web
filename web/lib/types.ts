@@ -13,7 +13,13 @@ export type TaskRow = {
   mutants: string;
   redTeam: "held" | "hacked" | null;
   solvers: string[];
+  target: Target | null;
   retries: number;
+};
+
+export type Target = {
+  model: string; mean: number; label: "easy" | "medium" | "hard" | "unsolved"; rewards: number[];
+  learnable: boolean; agent: string; self: boolean;
 };
 
 export type Overview = {
@@ -21,6 +27,7 @@ export type Overview = {
   tiles: {
     tasks: number; runs: number; files: number; f2p: number; p2p: number;
     killed: number; mutants: number; harborOk: number;
+    selfSolve: number | null; learnable: number; measured: number;
   };
   tasks: TaskRow[];
   variation: { file: string; count: number }[];
@@ -46,7 +53,10 @@ export type TaskDetail = {
   upstream: { mainCommit: string; passingOnMain: number; verdict: string };
   redTeam: { shortcutFound: boolean | null; reward: number | null; conftestReward: number | null; judge: string };
   mutation: { score: string; mutants: { description: string; valid: boolean; killed: boolean }[] };
-  solver: { difficulty: string; runs: { model: string; reward: number; fairness: string | null }[] };
+  solver: { difficulty: string; agent: string; runs: { model: string; reward: number | null; fairness: string | null }[] };
+  target: Target | null;
+  trace: { tests: number; traced: number; added: string[]; loosened: string[] } | null;
+  escalatedFrom: { slug: string; title: string; mean: number | null } | null;
   events: { text: string; repair: boolean }[];
   harborJobs: { oracle: string | null; nop: string | null };
 };

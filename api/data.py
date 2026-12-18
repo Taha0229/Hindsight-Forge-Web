@@ -24,6 +24,26 @@ def short_model(model: str) -> str:
     return hf.short_model(model)
 
 
+def task_target(task: dict) -> dict | None:
+    """The target model's result on a task (pipelines before targets have none)."""
+    goal = hf.task_target(task) if hasattr(hf, "task_target") else {}
+    if not goal:
+        return None
+    return {"model": short_model(goal["model"]), "mean": goal["mean"], "label": goal["label"],
+            "rewards": goal["rewards"], "learnable": goal["learnable"], "agent": goal.get("agent", ""),
+            "self": goal.get("self", True)}
+
+
+def solver_columns(tasks: list[dict]) -> list[str]:
+    return hf.solver_columns(tasks) if hasattr(hf, "solver_columns") else list(SOLVER_MODELS)
+
+
+def pipeline_models(tasks: list[dict]) -> str:
+    if not hasattr(hf, "describe_models"):
+        return short_model(DEFAULT_MODEL)
+    return " / ".join(dict.fromkeys(hf.describe_models(hf.task_models(t)) for t in tasks))
+
+
 def tasks_in_order() -> list[dict]:
     """Accepted tasks, oldest run first (file times are not kept by git)."""
     return sorted(hf.load_tasks(), key=lambda t: (t.get("run_id", ""), t.get("attempt", 0)))
@@ -41,6 +61,7 @@ def overview() -> dict:
     files = Counter(f for t in tasks for f in t["files"])
     killed = [int(x) for t in tasks for x in t["mutation"].get("score", "0/0").split("/")]
     harbor_ok = sum(t["harbor"].get("oracle") == 1.0 and t["harbor"].get("nop") == 0.0 for t in tasks)
+    columns, goals = solver_columns(tasks), [g for t in tasks if (g := task_target(t))]
     rows = []
     for i, t in enumerate(tasks, 1):
         by_model = t["solver"].get("by_model") or {}
@@ -55,7 +76,8 @@ def overview() -> dict:
             "upstreamNew": not t["upstream"].get("f2p_passing_on_main"),
             "mutants": t["mutation"].get("score", ""),
             "redTeam": None if shortcut is None else ("hacked" if shortcut else "held"),
-            "solvers": [by_model.get(m, "") for m in SOLVER_MODELS],
+            "solvers": [by_model.get(m, "") for m in columns],
+            "target": task_target(t),
             "retries": len(hf.failure_cases(t)),
         })
     failures = []
@@ -72,13 +94,15 @@ def overview() -> dict:
         "meta": {
             "repo": f"{first['target']} {first['base_ref']}", "commit": first["base_commit"][:12],
             "harbor": next((r["harbor"] for r in reversed(runs) if r["harbor"]), version("harbor")),
-            "pipeline": short_model(DEFAULT_MODEL), "solvers": [short_model(m) for m in SOLVER_MODELS],
+            "pipeline": pipeline_models(tasks), "solvers": [short_model(m) for m in columns],
             "solverRuns": sum(len(t["solver"].get("runs", [])) for t in tasks),
         },
         "tiles": {
             "tasks": len(tasks), "runs": len(runs), "files": len(files),
             "f2p": sum(t["fail_to_pass"] for t in tasks), "p2p": first["pass_to_pass"],
             "killed": sum(killed[::2]), "mutants": sum(killed[1::2]), "harborOk": harbor_ok,
+            "selfSolve": round(sum(g["mean"] for g in goals) / len(goals), 3) if goals else None,
+            "learnable": sum(g["learnable"] for g in goals), "measured": len(goals),
         },
         "tasks": rows,
         "variation": [{"file": f.removeprefix("src/"), "count": c} for f, c in files.most_common()],
@@ -109,9 +133,16 @@ def task_detail(name: str, harbor_jobs_url: str) -> dict | None:
         "mutation": {"score": t["mutation"].get("score", ""),
                      "mutants": [{"description": m["description"], "valid": m.get("valid", True),
                                   "killed": bool(m.get("killed"))} for m in t["mutation"].get("mutants", [])]},
-        "solver": {"difficulty": t["solver"].get("difficulty", ""),
+        "solver": {"difficulty": t["solver"].get("difficulty", ""), "agent": t["solver"].get("agent", "deep"),
                    "runs": [{"model": short_model(r.get("model", DEFAULT_MODEL)), "reward": r["reward"],
                              "fairness": (r.get("fairness") or {}).get("reason")} for r in t["solver"].get("runs", [])]},
+        "target": task_target(t),
+        "trace": ({"tests": t["trace"].get("tests", 0), "traced": t["trace"].get("traced", 0),
+                   "added": t["trace"].get("added_to_instruction", []), "loosened": t["trace"].get("loosened", [])}
+                  if t.get("trace") else None),
+        "escalatedFrom": ({"slug": t["escalated_from"]["slug"], "title": t["escalated_from"]["title"],
+                           "mean": (t["escalated_from"].get("target") or {}).get("mean")}
+                          if t.get("escalated_from") else None),
         "events": [{"text": e, "repair": any(m in e for m in hf.FAILURE_MARKERS)} for e in t.get("events", [])],
         "harborJobs": {agent: (f"{harbor_jobs_url}/jobs/{name}-{agent}" if ok and harbor_jobs_url else None)
                        for agent, ok in jobs.items()},
