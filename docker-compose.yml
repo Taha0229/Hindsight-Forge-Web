@@ -26,6 +26,9 @@ services:
       DAILY_TASK_LIMIT: ${DAILY_TASK_LIMIT:-20}
       MAX_TASKS_PER_RUN: ${MAX_TASKS_PER_RUN:-5}
       MAX_SCOPE_LEVEL: ${MAX_SCOPE_LEVEL:-3}
+      MAX_ESCALATIONS: ${MAX_ESCALATIONS:-2}
+      MAX_SOLVER_RUNS: ${MAX_SOLVER_RUNS:-2}
+      SITE_MODELS: ${SITE_MODELS:-haiku,sonnet,opus}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${PIPELINE_DIR}:${PIPELINE_DIR}

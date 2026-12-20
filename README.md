@@ -41,7 +41,10 @@ Harbor saves each task's oracle and nop trials inside its run folder. The API co
 under the task's name (Harbor's viewer refuses a job whose real path is outside its jobs folder, so links do not work).
 
 Runs are limited to one at a time and `DAILY_TASK_LIMIT` tasks a day (20 by default). `MAX_SCOPE_LEVEL` caps the
-breadth and depth a visitor may choose (3 by default), since larger features take much longer. The Harbor viewers accept only
+breadth and depth a visitor may choose (3 by default), since larger features take much longer. `MAX_ESCALATIONS` and
+`MAX_SOLVER_RUNS` cap the escalation rounds (2) and blind attempts per solver model (2); the page starts with escalation off.
+The Forge's "All options" dialog sets the rest of `hindsight-forge run`: ambition, a model per step, the solvers, their
+agent, the target model and the optional checks. `SITE_MODELS` lists the models a visitor may pick (haiku, sonnet, opus). The Harbor viewers accept only
 `GET` requests, because they can also start jobs and AI summaries.
 
 With `DISCORD_WEBHOOK_URL` set, the API posts a line to that Discord channel when someone opens the site: once per

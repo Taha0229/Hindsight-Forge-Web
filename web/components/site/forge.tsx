@@ -12,8 +12,12 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getJson, postJson } from "@/lib/api";
-import type { RunState, Step, TargetInfo } from "@/lib/types";
-import { BREADTH_LEVELS, DEPTH_LEVELS, KV, Section, SectionHeader, View, ViewToggle } from "./shared";
+import type { RunOptionsInfo, RunState, Step, TargetInfo } from "@/lib/types";
+import {
+  CHECK_NODES, FALLBACK_OPTIONS, MoreChoices, RunOptionsDialog, changedChoices, defaultMore, modelName, moreFrom, skippedText,
+  solversOf, stepModel,
+} from "./run-options";
+import { BREADTH_LEVELS, DEPTH_LEVELS, KV, Section, SectionHeader, View, ViewToggle, escalationText } from "./shared";
 
 const FALLBACK_TARGETS: TargetInfo[] = [{ name: "click", ref: "8.5.1", language: "python" }];
 const LANGUAGE: Record<string, string> = { python: "Python", typescript: "TypeScript" };
@@ -30,6 +34,22 @@ function LevelSelect({ id, label, value, onChange, levels, max }: {
           {levels.slice(0, max + 1).map((text, level) => (
             <SelectItem key={level} value={String(level)} className="text-[13px]"><span className="font-mono">{level}</span> {text}</SelectItem>
           ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function ChoiceSelect({ id, label, value, onChange, choices }: {
+  id: string; label: string; value: number; onChange: (v: number) => void; choices: { value: number; label: string }[];
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+        <SelectTrigger id={id} className="h-9 w-full text-[13px]"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {choices.map((c) => <SelectItem key={c.value} value={String(c.value)} className="text-[13px]">{c.label}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>
@@ -75,7 +95,7 @@ function StepIcon({ status }: { status: Step["status"] }) {
   return <span className="mx-[3px] block size-2.5 rounded-full border border-faint/70" aria-label="waiting" />;
 }
 
-function StepRow({ step }: { step: Step }) {
+function StepRow({ step, off }: { step: Step; off?: boolean }) {
   const waiting = !step.status;
   return (
     <li className={cn("grid grid-cols-[16px_22px_minmax(0,1fr)_auto] items-center gap-2 py-[5px]", waiting && "opacity-55")}>
@@ -84,6 +104,7 @@ function StepRow({ step }: { step: Step }) {
       <span className={cn("truncate text-[13px]", step.status === "running" && "font-medium text-foreground")}>
         {step.label}
         {(step.runs ?? 0) > 1 && <span className="ml-1.5 font-mono text-[11px] text-warn">×{step.runs}</span>}
+        {off && <span className="ml-1.5 font-mono text-[11px] text-faint">off</span>}
       </span>
       {step.result ? (
         <Tooltip>
@@ -101,14 +122,17 @@ function Label2({ children, className }: { children: React.ReactNode; className?
   return <div className={cn("mb-2 font-mono text-[11px] font-medium tracking-wider text-faint uppercase", className)}>{children}</div>;
 }
 
-export function Forge({ onRunFinished, minutesPerTask, targets, maxScopeLevel = 3 }: {
+export function Forge({ onRunFinished, minutesPerTask, targets, maxScopeLevel = 3, maxEscalations = 2, maxSolverRuns = 2, runOptions }: {
   onRunFinished: () => void; minutesPerTask?: number; targets?: TargetInfo[]; maxScopeLevel?: number;
+  maxEscalations?: number; maxSolverRuns?: number; runOptions?: RunOptionsInfo;
 }) {
   const [state, setState] = useRunState(onRunFinished);
   const [count, setCount] = useState(1);
   const [target, setTarget] = useState("click");
   const [breadth, setBreadth] = useState(0);
   const [depth, setDepth] = useState(0);
+  const [escalate, setEscalate] = useState(0);
+  const [chosenMore, setMore] = useState<MoreChoices | null>(null); // null until a choice: the defaults
   const [error, setError] = useState("");
   const [view, setView] = useState<View>("web");
   const [now, setNow] = useState(() => Date.now());
@@ -131,11 +155,23 @@ export function Forge({ onRunFinished, minutesPerTask, targets, maxScopeLevel = 
   const options = state?.options;
   const shownTarget = options ? repos.find((t) => t.name === options.target) : chosen;
   const bigger = breadth > 0 || depth > 0 || target !== "click";
+  const info = runOptions ?? FALLBACK_OPTIONS;
+  const more = chosenMore ?? defaultMore(info);
+  const changed = changedChoices(more, info);
+  // What the live view describes: the run's own choices once one has started, else the ones on the card.
+  const shownEscalate = options?.escalate ?? escalate;
+  const shownMore = options ? moreFrom(options, info) : more;
+  const offSteps = new Set(shownMore.skip.map((c) => CHECK_NODES[c]));
+  if (shownEscalate === 0 || shownMore.skip.includes("solver")) offSteps.add("escalate");
+  // An escalation round is one more full build, for a task the target model solves every time.
+  const estimate = !minutesPerTask ? "" : bigger ? " · larger features take longer"
+    : escalate ? ` · about ${minutesPerTask} to ${Math.round(minutesPerTask * (1 + escalate) * 10) / 10} min each`
+    : ` · about ${minutesPerTask} min each`;
 
   async function start() {
     setError("");
     try {
-      setState(await postJson<RunState>("/api/run", { tasks: count, target, breadth, depth }));
+      setState(await postJson<RunState>("/api/run", { tasks: count, target, breadth, depth, escalate, ...more }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -175,13 +211,24 @@ export function Forge({ onRunFinished, minutesPerTask, targets, maxScopeLevel = 
             <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
               Breadth: how much code the feature must change. Depth: how far down the code&apos;s layers it must reach. Both are measured in code.
             </p>
-            <div className="space-y-2">
-              <Label htmlFor="task-count">Tasks to create</Label>
-              <div className="flex items-center gap-3">
-                <Input id="task-count" type="number" inputMode="numeric" min={1} max={max} value={count} className="h-9 w-20 font-mono"
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="task-count">Tasks</Label>
+                <Input id="task-count" type="number" inputMode="numeric" min={1} max={max} value={count} className="h-9 w-full font-mono"
                   aria-describedby="task-count-help" onChange={(e) => setCount(Math.max(1, Math.min(max, Number(e.target.value) || 1)))} />
-                <span id="task-count-help" className="text-xs text-muted-foreground">1 to {maxPerRun}{minutesPerTask && !bigger ? ` · about ${minutesPerTask} min each` : bigger ? " · larger features take longer" : ""}</span>
               </div>
+              <ChoiceSelect id="escalate" label="Escalation" value={escalate} onChange={setEscalate}
+                choices={Array.from({ length: maxEscalations + 1 }, (_, n) => ({ value: n, label: escalationText(n) }))} />
+            </div>
+            <p id="task-count-help" className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+              1 to {maxPerRun} tasks{estimate}. Escalation sends a task the target model always solves back to the explorer for a harder version, one more build per round.
+            </p>
+            <div className="space-y-2">
+              <RunOptionsDialog info={info} value={more} onChange={setMore} maxSolverRuns={maxSolverRuns} />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {changed.length ? <span className="font-mono text-[11.5px] text-foreground/80">{changed.join(" · ")}</span>
+                  : "Ambition, a model per step, solvers, target model and checks: all at the pipeline's defaults."}
+              </p>
             </div>
             <div className="space-y-2">
               <div className="flex items-baseline justify-between text-sm">
@@ -221,7 +268,9 @@ export function Forge({ onRunFinished, minutesPerTask, targets, maxScopeLevel = 
             <KV k="commit" v={state?.baseCommit?.slice(0, 12) ?? "pinned at the start"} />
             <KV k="goal" v={`${goal} task${goal > 1 ? "s" : ""}`} />
             <KV k="scope" v={`breadth ${options?.breadth ?? breadth} · depth ${options?.depth ?? depth}`} />
-            <KV k="models" v="Sonnet · solvers Sonnet + Haiku" />
+            <KV k="escalation" v={escalationText(shownEscalate)} />
+            <KV k="models" v={`explorer ${modelName(stepModel(shownMore, info, "explorer"))} · solvers ${solversOf(shownMore, info).map(modelName).join(" + ")} ×${shownMore.solverRuns}`} />
+            {shownMore.skip.length > 0 && <KV k="checks off" v={skippedText(shownMore.skip)} />}
           </div>
 
           {view === "terminal" ? (
@@ -233,7 +282,7 @@ export function Forge({ onRunFinished, minutesPerTask, targets, maxScopeLevel = 
               <div className="grid md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <div className="px-4 py-4">
                   <Label2>Pipeline</Label2>
-                  <ol>{(state?.steps ?? []).map((step) => <StepRow key={step.node} step={step} />)}</ol>
+                  <ol>{(state?.steps ?? []).map((step) => <StepRow key={step.node} step={step} off={offSteps.has(step.node)} />)}</ol>
                 </div>
                 <div className="space-y-5 border-t px-4 py-4 md:border-t-0 md:border-l">
                   <div>

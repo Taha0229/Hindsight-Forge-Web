@@ -137,6 +137,7 @@
 .md ol { @apply list-decimal; }
 .md li::marker { @apply text-faint; }
 .md code { @apply rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[13px] text-foreground; }
+.md :not(pre) > code { overflow-wrap: anywhere; } /* long dotted names wrap on phones */
 .md pre { @apply my-4 overflow-x-auto rounded-md border bg-terminal p-4 font-mono text-[13px] leading-6; }
 .md pre code { @apply bg-transparent p-0; }
 .md a { @apply text-info underline underline-offset-4; }

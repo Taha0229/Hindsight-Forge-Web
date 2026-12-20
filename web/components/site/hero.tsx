@@ -24,8 +24,8 @@ export function Hero({ overview, videoId }: { overview: Overview | null; videoId
             <p className="text-lg leading-snug font-medium md:text-xl">Real code in. Verified RL environments out.</p>
           </div>
           <p className="max-w-xl text-sm leading-relaxed text-foreground/90">
-            Hindsight Forge turns one unmodified release of a real repository into diverse, feasible, verifiable coding
-            tasks, with no human annotation. An agent builds a feature the project has never had. Then, as in Hindsight
+            Hindsight Forge turns one unmodified release of a real repository into diverse, feasible, proven-solvable and
+            scalable coding tasks, with no human annotation. An agent builds a feature the project has never had. Then, as in Hindsight
             Experience Replay, the task is written from what the code measurably does.
           </p>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">

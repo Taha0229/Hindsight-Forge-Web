@@ -61,7 +61,8 @@ export default function Page() {
       <SiteHeader />
       <main>
         <Hero overview={overview} videoId={config?.videoId ?? ""} />
-        <Forge onRunFinished={onRunFinished} minutesPerTask={config?.minutesPerTask} targets={config?.targets} maxScopeLevel={config?.maxScopeLevel} />
+        <Forge onRunFinished={onRunFinished} minutesPerTask={config?.minutesPerTask} targets={config?.targets} maxScopeLevel={config?.maxScopeLevel}
+          maxEscalations={config?.maxEscalations} maxSolverRuns={config?.maxSolverRuns} runOptions={config?.runOptions} />
         <Library overview={overview} config={config} selected={selected} onInspect={inspect} refresh={refresh} />
         <Inspector overview={overview} config={config} selected={selected} onSelect={setSelected} />
         <Why overview={overview} />

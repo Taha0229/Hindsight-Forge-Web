@@ -2,7 +2,20 @@ export type TargetInfo = { name: string; ref: string; language: string };
 
 export type Config = {
   harborTasksUrl: string; harborJobsUrl: string; videoId: string; repoUrl: string; minutesPerTask: number;
-  targets?: TargetInfo[]; maxScopeLevel?: number;
+  targets?: TargetInfo[]; maxScopeLevel?: number; maxEscalations?: number; maxSolverRuns?: number;
+  runOptions?: RunOptionsInfo;
+};
+
+/** What a run may be given beyond its target and task count, and the pipeline's default for each. */
+export type RunOptionsInfo = {
+  steps: { name: string; about: string }[]; models: string[]; ambitions: string[]; agents: string[]; checks: string[];
+  defaults: { model: string; solvers: string[]; solverRuns: number; solverAgent: string; ambition: string; targetModel: string };
+};
+
+/** A run's choices; an empty value keeps the pipeline's default. */
+export type RunChoices = {
+  breadth: number; depth: number; escalate: number; solverRuns: number; ambition: string;
+  models: Record<string, string>; solvers: string[] | null; solverAgent: string; targetModel: string; skip: string[];
 };
 
 /** Breadth and depth of a feature, measured in code: lines and files changed, and the deepest layer reached (0-3). */
@@ -105,7 +118,7 @@ export type RunState = {
   target: string | null;
   baseRef: string | null;
   baseCommit: string | null;
-  options: { target: string; breadth: number; depth: number } | null;
+  options: ({ target: string } & Partial<RunChoices>) | null;
   log: { time: number; level: string; message: string }[];
   raw: string[];
   limits: { limit: number; used: number; left: number; maxPerRun: number };

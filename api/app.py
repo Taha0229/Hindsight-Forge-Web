@@ -6,11 +6,11 @@ import os
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 import data
 import notify
-from runner import MAX_SCOPE_LEVEL, runner, targets
+from runner import MAX_ESCALATIONS, MAX_SCOPE_LEVEL, MAX_SOLVER_RUNS, run_options, runner, targets
 
 HARBOR_TASKS_URL = os.getenv("HARBOR_TASKS_URL", "").rstrip("/")
 HARBOR_JOBS_URL = os.getenv("HARBOR_JOBS_URL", "").rstrip("/")
@@ -28,7 +28,8 @@ def config() -> dict:
     return {"harborTasksUrl": HARBOR_TASKS_URL, "harborJobsUrl": HARBOR_JOBS_URL,
             "videoId": os.getenv("YOUTUBE_VIDEO_ID", ""), "repoUrl": os.getenv("REPO_URL", ""),
             "minutesPerTask": float(os.getenv("MINUTES_PER_TASK", "10")),
-            "targets": targets(), "maxScopeLevel": MAX_SCOPE_LEVEL}
+            "targets": targets(), "maxScopeLevel": MAX_SCOPE_LEVEL,
+            "maxEscalations": MAX_ESCALATIONS, "maxSolverRuns": MAX_SOLVER_RUNS, "runOptions": run_options()}
 
 
 @app.get("/api/overview")
@@ -73,10 +74,20 @@ def visit(body: Visit, request: Request, background: BackgroundTasks) -> Respons
 
 
 class RunRequest(BaseModel):
+    """`hindsight-forge run`'s options; an empty value keeps the pipeline's default."""
+    model_config = ConfigDict(populate_by_name=True)
     tasks: int = 1
     target: str = "click"
     breadth: int = 0
     depth: int = 0
+    escalate: int = 0  # rounds a task the target model always solves goes back to the explorer
+    solver_runs: int = Field(2, alias="solverRuns")  # attempts per solver model
+    ambition: str = ""
+    models: dict[str, str] = {}  # step (or "all") -> model alias
+    solvers: list[str] | None = None
+    solver_agent: str = Field("", alias="solverAgent")
+    target_model: str = Field("", alias="targetModel")
+    skip: list[str] = []  # optional checks to turn off
 
 
 @app.get("/api/run")
@@ -86,7 +97,7 @@ def run_state() -> dict:
 
 @app.post("/api/run")
 def start_run(request: RunRequest) -> dict:
-    ok, message = runner.start(request.tasks, request.target, request.breadth, request.depth)
+    ok, message = runner.start(request.tasks, request.target, request.model_dump(by_alias=True, exclude={"tasks", "target"}))
     if not ok:
         raise HTTPException(409, message)
     return runner.snapshot()

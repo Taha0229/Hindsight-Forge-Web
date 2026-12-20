@@ -41,6 +41,7 @@ export function ratioTone(text: string | null | undefined): Tone {
 /** What each `--breadth` level requires, and how far down the code's layers each `--depth` level reaches. */
 export const BREADTH_LEVELS = ["any size", "2 files, 60 lines", "3 files, 100 lines", "the repo's largest"];
 export const DEPTH_LEVELS = ["anywhere", "below the public interface", "into the core", "public interface to core"];
+export const escalationText = (rounds: number) => (rounds ? `${rounds} round${rounds > 1 ? "s" : ""}` : "off");
 
 export function Section({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
   return (
