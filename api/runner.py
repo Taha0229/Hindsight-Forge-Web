@@ -5,12 +5,13 @@ import os
 import subprocess
 import threading
 import time
+import tomllib
 from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
 from hindsight_forge import dashboard as hf
-from hindsight_forge.config import BASE_DIR
+from hindsight_forge.config import BASE_DIR, TARGETS_DIR
 from hindsight_forge.enums import ForgeNodes as N
 
 import data
@@ -19,6 +20,7 @@ IMAGE = os.getenv("PIPELINE_IMAGE", "hindsight-forge")
 CONTAINER = os.getenv("RUN_CONTAINER", "hindsight-forge-web-run")
 DAILY_LIMIT = int(os.getenv("DAILY_TASK_LIMIT", "20"))
 MAX_PER_RUN = int(os.getenv("MAX_TASKS_PER_RUN", "5"))
+MAX_SCOPE_LEVEL = int(os.getenv("MAX_SCOPE_LEVEL", "3"))  # highest --breadth and --depth a visitor may pick
 LIMITS_FILE = data.DATA_DIR / "limits.json"
 SETUP = {N.PIN_COMMIT.value, N.BUILD_BASE_IMAGE.value, N.MAP_REPO.value}
 EVENT_NODES = {"harbor": N.ACCEPT.value}  # event prefixes that differ from the node name
@@ -26,12 +28,23 @@ STEPS = [{"node": node.value, "number": number, "label": label}
          for node, number, label in hf.STEPS if node != N.LOAD_TASK]
 
 
-def docker_command(tasks: int) -> list[str]:
+def targets() -> list[dict]:
+    """The repositories a run can target: one file each in the pipeline's targets/."""
+    found = []
+    for path in sorted(TARGETS_DIR.glob("*.toml")):
+        target = tomllib.loads(path.read_text())
+        found.append({"name": path.stem, "ref": str(target.get("ref", "")), "language": target.get("language", "python")})
+    return found
+
+
+def docker_command(tasks: int, target: str = "click", breadth: int = 0, depth: int = 0) -> list[str]:
     """The README's command, plus --events so the page can follow it."""
     pipeline = str(BASE_DIR)
+    scope = [*(["--breadth", str(breadth)] if breadth else []), *(["--depth", str(depth)] if depth else [])]
     return ["docker", "run", "--rm", "--name", CONTAINER, "--env-file", f"{pipeline}/.env",
             "-v", "/var/run/docker.sock:/var/run/docker.sock", "-v", f"{pipeline}:{pipeline}", "-w", pipeline,
-            IMAGE, "run", "--tasks", str(tasks), "--max-explorations", str(tasks + 2), "--events"]
+            IMAGE, "run", "--target", target, "--tasks", str(tasks), "--max-explorations", str(tasks + 2), *scope,
+            "--events"]
 
 
 class Limits:
@@ -82,7 +95,7 @@ class Runner:
     def _blank(self, status: str) -> dict:
         return {"status": status, "runId": None, "goal": 0, "maxExplorations": 0, "started": None, "finished": None,
                 "exitCode": None, "error": None, "steps": {}, "tally": {}, "target": None, "baseRef": None,
-                "baseCommit": None, "log": deque(maxlen=40), "raw": deque(maxlen=300)}
+                "baseCommit": None, "options": None, "log": deque(maxlen=40), "raw": deque(maxlen=300)}
 
     def _changed(self) -> None:
         self.version += 1
@@ -93,10 +106,14 @@ class Runner:
         found = subprocess.run(["docker", "ps", "-q", "-f", f"name=^{CONTAINER}$"], capture_output=True, text=True)
         return bool(found.stdout.strip())
 
-    def start(self, tasks: int) -> tuple[bool, str]:
+    def start(self, tasks: int, target: str = "click", breadth: int = 0, depth: int = 0) -> tuple[bool, str]:
         with self.lock:
             if not 1 <= tasks <= MAX_PER_RUN:
                 return False, f"choose 1 to {MAX_PER_RUN} tasks"
+            if target not in {t["name"] for t in targets()}:
+                return False, f"no target {target!r}"
+            if not (0 <= breadth <= MAX_SCOPE_LEVEL and 0 <= depth <= MAX_SCOPE_LEVEL):
+                return False, f"breadth and depth go from 0 to {MAX_SCOPE_LEVEL}"
             if self.busy():
                 return False, "a run is already going"
             if not (BASE_DIR / ".env").is_file():
@@ -104,10 +121,11 @@ class Runner:
             if not self.limits.take(tasks):
                 return False, "today's limit is used up"
             self.state = self._blank("starting")
-            self.state.update(goal=tasks, started=time.time())
+            self.state.update(goal=tasks, started=time.time(),
+                              options={"target": target, "breadth": breadth, "depth": depth})
             self._changed()
             try:
-                self.process = subprocess.Popen(docker_command(tasks), stdout=subprocess.PIPE,
+                self.process = subprocess.Popen(docker_command(tasks, target, breadth, depth), stdout=subprocess.PIPE,
                                                 stderr=subprocess.PIPE, text=True, bufsize=1)
             except OSError as e:
                 self.limits.give_back(tasks)

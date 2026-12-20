@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import re
 import shutil
 from collections import Counter
 from importlib.metadata import version
@@ -49,6 +50,33 @@ def tasks_in_order() -> list[dict]:
     return sorted(hf.load_tasks(), key=lambda t: (t.get("run_id", ""), t.get("attempt", 0)))
 
 
+def scope_summary(scope: dict | None) -> dict | None:
+    """Breadth and depth of the feature, measured in code: the CLI's Scope column."""
+    if not scope:
+        return None
+    return {"files": scope.get("files", 0), "lines": scope.get("lines", 0), "depth": scope.get("depth", 0)}
+
+
+def scope_detail(scope: dict | None) -> dict | None:
+    """The summary, plus the files in each code layer and the lines changed per file."""
+    summary = scope_summary(scope)
+    if summary is None:
+        return None
+    layers = {layer: scope.get("layers", {}).get(layer, []) for layer in ("interface", "middle", "core")}
+    by_file = sorted((scope.get("lines_by_file") or {}).items(), key=lambda item: -item[1])
+    paths = [f for files in layers.values() for f in files] + [f for f, _ in by_file]
+    root = os.path.commonpath([os.path.dirname(p) for p in paths]) if paths else ""
+    short = (lambda p: p.removeprefix(f"{root}/")) if root else (lambda p: p)
+    return {**summary, "root": f"{root}/" if root else "",
+            "layers": {layer: [short(f) for f in files] for layer, files in layers.items()},
+            "linesByFile": [{"file": short(f), "lines": n} for f, n in by_file]}
+
+
+def short_path(path: str) -> str:
+    """A source path without its source root: src/click/types.py -> click/types.py, packages/zod/src/v4/x.ts -> v4/x.ts."""
+    return re.sub(r"^(?:packages/[^/]+/)?src/", "", path)
+
+
 def failure_kind(case: str) -> str:
     return case.split(" check:")[0] if " check:" in case else case.split(":")[0]
 
@@ -67,13 +95,14 @@ def overview() -> dict:
     rows = []
     for i, t in enumerate(tasks, 1):
         by_model = t["solver"].get("by_model") or {}
-        if not by_model and t["solver"].get("runs"):  # tasks made before per-model counts
-            runs_ = t["solver"]["runs"]
+        # Tasks made before per-model counts; attempts cut short (no reward) are not results.
+        if not by_model and (runs_ := [r for r in t["solver"].get("runs", []) if r.get("reward") is not None]):
             by_model = {DEFAULT_MODEL: f"{sum(r['reward'] == 1.0 for r in runs_)}/{len(runs_)}"}
         shortcut = t["red_team"].get("shortcut_found")
         rows.append({
             "n": i, "name": t["name"], "slug": t["slug"], "title": t["title"],
-            "files": [f.removeprefix("src/") for f in t["files"]], "f2p": t["fail_to_pass"],
+            "files": [short_path(f) for f in t["files"]], "scope": scope_summary(t.get("scope")),
+            "f2p": t["fail_to_pass"],
             "oracle": t["harbor"].get("oracle"), "nop": t["harbor"].get("nop"),
             "upstreamNew": not t["upstream"].get("f2p_passing_on_main"),
             "mutants": t["mutation"].get("score", ""),
@@ -108,7 +137,7 @@ def overview() -> dict:
             "learnable": sum(g["learnable"] for g in goals), "measured": len(goals),
         },
         "tasks": rows,
-        "variation": [{"file": f.removeprefix("src/"), "count": c} for f, c in files.most_common()],
+        "variation": [{"file": short_path(f), "count": c} for f, c in files.most_common()],
         "interfaces": len({f["interface"].split("(")[0] for t in tasks for f in t["facts"]}),
         "failures": failures,
         "failureSummary": [{"kind": k, "count": c} for k, c in summary.most_common()],
@@ -140,6 +169,7 @@ def task_detail(name: str, harbor_jobs_url: str) -> dict | None:
                    "runs": [{"model": short_model(r.get("model", DEFAULT_MODEL)), "reward": r["reward"],
                              "fairness": (r.get("fairness") or {}).get("reason")} for r in t["solver"].get("runs", [])]},
         "target": task_target(t),
+        "scope": scope_detail(t.get("scope")),
         "trace": ({"tests": t["trace"].get("tests", 0), "traced": t["trace"].get("traced", 0),
                    "added": t["trace"].get("added_to_instruction", []), "loosened": t["trace"].get("loosened", [])}
                   if t.get("trace") else None),

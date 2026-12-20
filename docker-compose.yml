@@ -25,6 +25,7 @@ services:
       DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
       DAILY_TASK_LIMIT: ${DAILY_TASK_LIMIT:-20}
       MAX_TASKS_PER_RUN: ${MAX_TASKS_PER_RUN:-5}
+      MAX_SCOPE_LEVEL: ${MAX_SCOPE_LEVEL:-3}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${PIPELINE_DIR}:${PIPELINE_DIR}

@@ -7,6 +7,7 @@ Harbor's own viewer.
 The page has five sections:
 
 - **The Forge** starts a run on the server and shows it live: the pipeline's steps, the current task, and the log.
+  A visitor picks the repository (each file in the pipeline's `targets/`) and the breadth and depth of the feature.
   The server runs the README's own command, `docker run … hindsight-forge run`, with `--events` so the page
   can follow it.
 - **Task library** is `hindsight-forge dashboard`: headline numbers, the validation matrix, features per file and
@@ -39,7 +40,8 @@ the same path in every container, so the containers a run starts through the hos
 Harbor saves each task's oracle and nop trials inside its run folder. The API copies them into `data/harbor-jobs`
 under the task's name (Harbor's viewer refuses a job whose real path is outside its jobs folder, so links do not work).
 
-Runs are limited to one at a time and `DAILY_TASK_LIMIT` tasks a day (20 by default). The Harbor viewers accept only
+Runs are limited to one at a time and `DAILY_TASK_LIMIT` tasks a day (20 by default). `MAX_SCOPE_LEVEL` caps the
+breadth and depth a visitor may choose (3 by default), since larger features take much longer. The Harbor viewers accept only
 `GET` requests, because they can also start jobs and AI summaries.
 
 With `DISCORD_WEBHOOK_URL` set, the API posts a line to that Discord channel when someone opens the site: once per

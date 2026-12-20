@@ -38,6 +38,10 @@ export function ratioTone(text: string | null | undefined): Tone {
   return done === total ? "ok" : done ? "warn" : "bad";
 }
 
+/** What each `--breadth` level requires, and how far down the code's layers each `--depth` level reaches. */
+export const BREADTH_LEVELS = ["any size", "2 files, 60 lines", "3 files, 100 lines", "the repo's largest"];
+export const DEPTH_LEVELS = ["anywhere", "below the public interface", "into the core", "public interface to core"];
+
 export function Section({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
   return (
     <section id={id} className={cn("border-t py-16 md:py-20", className)}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, Check, Copy } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { REPO_URL } from "@/lib/api";
 import { GitHubMark } from "./brand";
@@ -11,8 +11,9 @@ const FLOW_ALT = "Pipeline flow: 17 steps and the Harbor check run top to bottom
 
 const LEGEND = [
   { icon: ArrowDown, tone: "bg-muted text-foreground", title: "Down: yes", text: "The check passed; go to the next step." },
-  { icon: ArrowRight, tone: "bg-warn/15 text-warn", title: "Right: fix the tests", text: "Rewrite, add, strengthen or loosen the tests, then re-run from the oracle check." },
+  { icon: ArrowRight, tone: "bg-warn/15 text-warn", title: "Right: fix the tests", text: "Rewrite, add, strengthen or loosen the tests, then re-run every check from the trace." },
   { icon: ArrowLeft, tone: "bg-bad/15 text-bad", title: "Left: drop", text: "Remember the feature and explore a new one." },
+  { icon: ArrowUp, tone: "bg-info/15 text-info", title: "Up: escalate", text: "A task the target model always solves goes back to the explorer, which builds a harder feature on top of it, as one new task." },
 ];
 
 export function Pipeline() {
@@ -21,7 +22,7 @@ export function Pipeline() {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
         <div className="lg:sticky lg:top-24">
           <SectionHeader title="A task ships only after every check passes"
-            description="Each check passes downward. A failed check sends the tests back to step 11 and re-runs every check from the oracle; the instruction is written once and never rewritten. A drop starts a new exploration until enough tasks are accepted or explorations run out." />
+            description="Each check passes downward. A failed check sends the tests back to step 11 and re-runs every check after it. The instruction changes only to state a rule a test relies on: the trace and the fairness judge add it, quoting the test. A drop starts a new exploration until enough tasks are accepted or explorations run out." />
           <ul className="space-y-4">
             {LEGEND.map(({ icon: Icon, tone, title, text }) => (
               <li key={title} className="flex gap-3">
@@ -78,7 +79,8 @@ docker run --rm -it --env-file .env \\
   hindsight-forge run`;
   return (
     <Section id="run-locally">
-      <SectionHeader title="Run it on your machine" description="You need Docker and an Anthropic API key. One run creates five tasks with their evidence.">
+      <SectionHeader title="Run it on your machine"
+        description={<>You need Docker and an Anthropic API key. One run creates five tasks with their evidence. Every command is in <a className="underline underline-offset-2 hover:text-foreground" href={`${REPO_URL}/blob/main/docs/commands.md`} target="_blank" rel="noopener noreferrer">docs/commands.md</a>.</>}>
         <Button variant="outline" size="lg" className="h-10" asChild>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer"><GitHubMark className="size-4" />Taha0229/Hindsight-Forge<span className="sr-only">(opens in a new tab)</span></a>
         </Button>
@@ -95,6 +97,15 @@ docker run --rm -it --env-file .env \\
         </CodeBlock>
         <CodeBlock title="Browse with Harbor's viewer" code={"harbor view tasks --tasks\nharbor view jobs"}>
           {"harbor view tasks --tasks  "}<C># task packages</C>{"\nharbor view jobs  "}<C># oracle and nop trials</C>
+        </CodeBlock>
+        <CodeBlock title="Bigger, deeper features"
+          code={"uv run hindsight-forge run --target zod --breadth 3 --depth 3 --live --tasks 1\nuv run hindsight-forge run --model explorer=opus --target-model haiku --live --tasks 1"}>
+          {"uv run hindsight-forge run --target zod \\\n  --breadth 3 --depth 3 --live --tasks 1  "}<C># 9 files, ~400 lines</C>
+          {"\nuv run hindsight-forge run --model explorer=opus \\\n  --target-model haiku --live --tasks 1  "}<C># Opus builds</C>
+        </CodeBlock>
+        <CodeBlock title="Inspect one task" code={"uv run hindsight-forge dashboard zod-deep-unknown-keys-policy\nuv run hindsight-forge measure --target zod zod-object-key-count --target-model sonnet"}>
+          {"uv run hindsight-forge dashboard \\\n  zod-deep-unknown-keys-policy  "}<C># every check, one task</C>
+          {"\nuv run hindsight-forge measure --target zod \\\n  zod-object-key-count --target-model sonnet  "}<C># measure a model</C>
         </CodeBlock>
       </div>
     </Section>

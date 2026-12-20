@@ -9,10 +9,32 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getJson, postJson } from "@/lib/api";
-import type { RunState, Step } from "@/lib/types";
-import { KV, Section, SectionHeader, View, ViewToggle } from "./shared";
+import type { RunState, Step, TargetInfo } from "@/lib/types";
+import { BREADTH_LEVELS, DEPTH_LEVELS, KV, Section, SectionHeader, View, ViewToggle } from "./shared";
+
+const FALLBACK_TARGETS: TargetInfo[] = [{ name: "click", ref: "8.5.1", language: "python" }];
+const LANGUAGE: Record<string, string> = { python: "Python", typescript: "TypeScript" };
+
+function LevelSelect({ id, label, value, onChange, levels, max }: {
+  id: string; label: string; value: number; onChange: (v: number) => void; levels: string[]; max: number;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+        <SelectTrigger id={id} className="h-9 w-full text-[13px]"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {levels.slice(0, max + 1).map((text, level) => (
+            <SelectItem key={level} value={String(level)} className="text-[13px]"><span className="font-mono">{level}</span> {text}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 const STATUS: Record<RunState["status"], { text: string; dot: string }> = {
   idle: { text: "No run yet", dot: "bg-faint" },
@@ -79,9 +101,14 @@ function Label2({ children, className }: { children: React.ReactNode; className?
   return <div className={cn("mb-2 font-mono text-[11px] font-medium tracking-wider text-faint uppercase", className)}>{children}</div>;
 }
 
-export function Forge({ onRunFinished, minutesPerTask }: { onRunFinished: () => void; minutesPerTask?: number }) {
+export function Forge({ onRunFinished, minutesPerTask, targets, maxScopeLevel = 3 }: {
+  onRunFinished: () => void; minutesPerTask?: number; targets?: TargetInfo[]; maxScopeLevel?: number;
+}) {
   const [state, setState] = useRunState(onRunFinished);
   const [count, setCount] = useState(1);
+  const [target, setTarget] = useState("click");
+  const [breadth, setBreadth] = useState(0);
+  const [depth, setDepth] = useState(0);
   const [error, setError] = useState("");
   const [view, setView] = useState<View>("web");
   const [now, setNow] = useState(() => Date.now());
@@ -99,11 +126,16 @@ export function Forge({ onRunFinished, minutesPerTask }: { onRunFinished: () => 
   const tally = state?.tally ?? {};
   const attempt = tally.attempt;
   const status = STATUS[state?.status ?? "idle"];
+  const repos = targets?.length ? targets : FALLBACK_TARGETS;
+  const chosen = repos.find((t) => t.name === target) ?? repos[0];
+  const options = state?.options;
+  const shownTarget = options ? repos.find((t) => t.name === options.target) : chosen;
+  const bigger = breadth > 0 || depth > 0 || target !== "click";
 
   async function start() {
     setError("");
     try {
-      setState(await postJson<RunState>("/api/run", { tasks: count }));
+      setState(await postJson<RunState>("/api/run", { tasks: count, target, breadth, depth }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -124,11 +156,31 @@ export function Forge({ onRunFinished, minutesPerTask }: { onRunFinished: () => 
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2">
+              <Label htmlFor="target">Repository</Label>
+              <Select value={target} onValueChange={setTarget}>
+                <SelectTrigger id="target" className="h-9 w-full font-mono text-[13px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {repos.map((t) => (
+                    <SelectItem key={t.name} value={t.name} className="font-mono text-[13px]">
+                      {t.name} {t.ref} <span className="font-sans text-muted-foreground">· {LANGUAGE[t.language] ?? t.language}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <LevelSelect id="breadth" label="Breadth" value={breadth} onChange={setBreadth} levels={BREADTH_LEVELS} max={maxScopeLevel} />
+              <LevelSelect id="depth" label="Depth" value={depth} onChange={setDepth} levels={DEPTH_LEVELS} max={maxScopeLevel} />
+            </div>
+            <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+              Breadth: how much code the feature must change. Depth: how far down the code&apos;s layers it must reach. Both are measured in code.
+            </p>
+            <div className="space-y-2">
               <Label htmlFor="task-count">Tasks to create</Label>
               <div className="flex items-center gap-3">
                 <Input id="task-count" type="number" inputMode="numeric" min={1} max={max} value={count} className="h-9 w-20 font-mono"
                   aria-describedby="task-count-help" onChange={(e) => setCount(Math.max(1, Math.min(max, Number(e.target.value) || 1)))} />
-                <span id="task-count-help" className="text-xs text-muted-foreground">1 to {maxPerRun}{minutesPerTask ? ` · about ${minutesPerTask} min each` : ""}</span>
+                <span id="task-count-help" className="text-xs text-muted-foreground">1 to {maxPerRun}{minutesPerTask && !bigger ? ` · about ${minutesPerTask} min each` : bigger ? " · larger features take longer" : ""}</span>
               </div>
             </div>
             <div className="space-y-2">
@@ -165,9 +217,10 @@ export function Forge({ onRunFinished, minutesPerTask }: { onRunFinished: () => 
             </span>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1 border-b px-4 py-2 font-mono text-[11.5px]">
-            <KV k="repo" v={state?.target ? `${state.target} ${state.baseRef ?? ""}` : "click 8.5.1"} />
-            <KV k="commit" v={state?.baseCommit?.slice(0, 12) ?? "cf19179e8e2f"} />
+            <KV k="repo" v={state?.target ? `${state.target} ${state.baseRef ?? ""}` : `${shownTarget?.name ?? "click"} ${shownTarget?.ref ?? ""}`} />
+            <KV k="commit" v={state?.baseCommit?.slice(0, 12) ?? "pinned at the start"} />
             <KV k="goal" v={`${goal} task${goal > 1 ? "s" : ""}`} />
+            <KV k="scope" v={`breadth ${options?.breadth ?? breadth} · depth ${options?.depth ?? depth}`} />
             <KV k="models" v="Sonnet · solvers Sonnet + Haiku" />
           </div>
 

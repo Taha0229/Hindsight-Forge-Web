@@ -61,7 +61,7 @@ export default function Page() {
       <SiteHeader />
       <main>
         <Hero overview={overview} videoId={config?.videoId ?? ""} />
-        <Forge onRunFinished={onRunFinished} minutesPerTask={config?.minutesPerTask} />
+        <Forge onRunFinished={onRunFinished} minutesPerTask={config?.minutesPerTask} targets={config?.targets} maxScopeLevel={config?.maxScopeLevel} />
         <Library overview={overview} config={config} selected={selected} onInspect={inspect} refresh={refresh} />
         <Inspector overview={overview} config={config} selected={selected} onSelect={setSelected} />
         <Why overview={overview} />

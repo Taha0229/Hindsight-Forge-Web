@@ -74,7 +74,11 @@ export function Why({ overview }: { overview: Overview | null }) {
               to pass. Blind solvers confirm the instruction alone is enough.
             </Point>
             <Point title="Fresh, not memorised.">
-              The feature isn&apos;t in click&apos;s later history, so a model can&apos;t recall the answer from its training data.
+              The feature isn&apos;t in the repository&apos;s later history, so a model can&apos;t recall the answer from its training data.
+            </Point>
+            <Point title="Harder on demand.">
+              Breadth and depth set how much code a feature must change and how far down the code&apos;s layers it must
+              reach, measured in code. A task the target model always solves goes back to the explorer to grow.
             </Point>
             <Point title="Diverse by design.">
               A memory of accepted features steers the explorer elsewhere, and a diversity gate rejects near-duplicates,

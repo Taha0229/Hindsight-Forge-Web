@@ -2,7 +2,7 @@ import { ArrowDown, Hammer, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Overview } from "@/lib/types";
 
-const CHECKS = ["verifiable 0–1 reward", "hack-tested", "oracle 1.0", "nop 0.0", "not upstream", "mutants caught", "blind solvers"];
+const CHECKS = ["verifiable 0–1 reward", "hack-tested", "oracle 1.0", "nop 0.0", "not upstream", "mutants caught", "tests traced to the instruction", "blind solvers"];
 
 export function Hero({ overview, videoId }: { overview: Overview | null; videoId: string }) {
   const t = overview?.tiles;

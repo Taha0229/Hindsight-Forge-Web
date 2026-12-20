@@ -9,8 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getJson } from "@/lib/api";
-import type { Config, Overview, TaskDetail } from "@/lib/types";
-import { HarborLink, KV, Section, SectionHeader, StatusBadge, View, ViewToggle, ratioTone, targetTone } from "./shared";
+import type { Config, Overview, ScopeDetail, TaskDetail } from "@/lib/types";
+import { DEPTH_LEVELS, HarborLink, KV, Section, SectionHeader, StatusBadge, View, ViewToggle, ratioTone, targetTone } from "./shared";
 import { TerminalHtml } from "./terminal";
 
 function fmt(value: number | null | undefined) {
@@ -27,6 +27,55 @@ function CheckCard({ title, aside, children }: { title: string; aside?: React.Re
       </CardHeader>
       <CardContent className="space-y-3">{children}</CardContent>
     </Card>
+  );
+}
+
+const LAYERS = [["interface", "public interface"], ["middle", "middle"], ["core", "core"]] as const;
+
+/** How much code the feature changed and which layers it reached (breadth and depth, measured in code). */
+function ScopeCard({ scope }: { scope: ScopeDetail }) {
+  const widest = Math.max(1, ...scope.linesByFile.map((f) => f.lines));
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  return (
+    <CheckCard title="Scope: breadth and depth"
+      aside={<span className="font-mono text-xs text-muted-foreground">{plural(scope.lines, "line")} · {plural(scope.files, "file")} · depth {scope.depth}</span>}>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <p className="mb-2.5 font-mono text-[11px] tracking-wider text-faint uppercase">Layers reached · {DEPTH_LEVELS[scope.depth] ?? `depth ${scope.depth}`}</p>
+          <ul className="space-y-2">
+            {LAYERS.map(([key, label]) => {
+              const files = scope.layers[key];
+              return (
+                <li key={key} className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 text-[13px] leading-snug">
+                  <span className={cn("flex items-center gap-2", files.length ? "font-medium text-foreground" : "text-faint")}>
+                    <span className={cn("size-2 rounded-full", files.length ? "bg-ok" : "border border-faint/70")} aria-hidden="true" />{label}
+                  </span>
+                  <span className="min-w-0 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                    {files.length ? <>{files.slice(0, 6).join(", ")}{files.length > 6 && <span className="text-faint"> +{files.length - 6} more</span>}</> : "not reached"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div>
+          <p className="mb-2.5 font-mono text-[11px] tracking-wider text-faint uppercase">Lines changed per file</p>
+          <ul className="space-y-2">
+            {scope.linesByFile.slice(0, 9).map((f) => (
+              <li key={f.file} className="grid grid-cols-[minmax(0,190px)_1fr_32px] items-center gap-3">
+                <span className="truncate font-mono text-xs text-muted-foreground" title={f.file}>{f.file}</span>
+                <span className="h-1.5 rounded-full bg-muted"><span className="block h-full rounded-full bg-primary/80" style={{ width: `${(100 * f.lines) / widest}%` }} /></span>
+                <span className="text-right font-mono text-xs tabular-nums">{f.lines}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Measured in code, not by a model: lines of code without blank or comment lines, and a file counts with 3 or more changed lines.
+        {scope.root && <> Paths are under <span className="font-mono">{scope.root}</span>.</>}
+      </p>
+    </CheckCard>
   );
 }
 
@@ -82,7 +131,8 @@ export function Inspector({ overview, config, selected, onSelect }: {
               <KV k="package" v={task.package} />
               <KV k="commit" v={task.commit} />
               <KV k="run" v={task.runId} />
-              <KV k="files" v={task.files.join(", ")} />
+              {task.scope && <KV k="scope" v={`${task.scope.lines} lines · ${task.scope.files} file${task.scope.files === 1 ? "" : "s"} · depth ${task.scope.depth}`} />}
+              <KV k="files" v={task.files.join(", ")} className="whitespace-normal [overflow-wrap:anywhere]" />
             </div>
           </div>
 
@@ -129,6 +179,7 @@ export function Inspector({ overview, config, selected, onSelect }: {
 
             <TabsContent value="checks">
               <div className="grid gap-4 md:grid-cols-2">
+                {task.scope && <div className="md:col-span-2"><ScopeCard scope={task.scope} /></div>}
                 <CheckCard title="Harbor and upstream">
                   <div className="flex flex-wrap gap-1.5">
                     <StatusBadge tone={task.harbor.oracle === 1 ? "ok" : "bad"}>oracle {fmt(task.harbor.oracle)}</StatusBadge>

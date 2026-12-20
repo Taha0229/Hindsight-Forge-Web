@@ -8,10 +8,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Config, Overview } from "@/lib/types";
-import { HarborLink, KV, Section, SectionHeader, StatusBadge, Tone, View, ViewToggle, ratioTone, targetTone } from "./shared";
+import { DEPTH_LEVELS, HarborLink, KV, Section, SectionHeader, StatusBadge, Tone, View, ViewToggle, ratioTone, targetTone } from "./shared";
 import { TerminalHtml } from "./terminal";
 
 const KIND_TONE: Record<string, Tone> = { setup: "bad", dropped: "bad", spec: "info" };
+const VARIATION_ROWS = 12;
 
 export function Library({ overview, config, selected, onInspect, refresh }: {
   overview: Overview | null;
@@ -77,6 +78,7 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-8 text-faint">#</TableHead>
                   <TableHead>Task</TableHead>
+                  <TableHead className="text-right" title="Lines and files of code the feature changed, and the deepest code layer it reached (0-3)">Scope</TableHead>
                   <TableHead className="text-right">F2P</TableHead>
                   <TableHead>Oracle</TableHead>
                   <TableHead>Nop</TableHead>
@@ -93,10 +95,18 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
                 {overview.tasks.map((row) => (
                   <TableRow key={row.name} data-state={row.name === selected ? "selected" : undefined}>
                     <TableCell className="font-mono text-faint">{row.n}</TableCell>
-                    <TableCell className="max-w-[340px]">
+                    <TableCell className="max-w-[230px]">
                       <div className="font-mono text-[12.5px] font-medium">{row.slug}</div>
                       <div className="truncate text-xs text-muted-foreground" title={row.title}>{row.title}</div>
                       <div className="truncate font-mono text-[11px] text-faint" title={row.files.join(", ")}>{row.files.join(", ")}</div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono whitespace-nowrap tabular-nums">
+                      {row.scope ? (
+                        <span title={`${row.scope.lines} lines in ${row.scope.files} file${row.scope.files === 1 ? "" : "s"}; depth ${row.scope.depth}: ${DEPTH_LEVELS[row.scope.depth] ?? ""}`}>
+                          <span className="block">{row.scope.lines} <span className="text-faint">lines</span></span>
+                          <span className="block text-[11px] text-muted-foreground">{row.scope.files} file{row.scope.files === 1 ? "" : "s"} · d{row.scope.depth}</span>
+                        </span>
+                      ) : "–"}
                     </TableCell>
                     <TableCell className="text-right font-mono tabular-nums">{row.f2p}</TableCell>
                     <TableCell><StatusBadge tone={row.oracle === 1 ? "ok" : "bad"}>{row.oracle?.toFixed(1) ?? "–"}</StatusBadge></TableCell>
@@ -113,9 +123,14 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
                     <TableCell><StatusBadge tone={row.retries ? "warn" : "mute"}>{row.retries}</StatusBadge></TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1.5">
-                        <Button variant="outline" size="xs" onClick={() => onInspect(row.name)}>
-                          <ScanSearch data-icon="inline-start" />Inspect
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant="outline" size="xs" onClick={() => onInspect(row.name)} aria-label={`Inspect ${row.slug}`}>
+                              <ScanSearch /><span className="hidden 2xl:inline">Inspect</span>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Inspect</TooltipContent>
+                        </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="ghost" size="icon-xs" asChild={!!harborTasks} disabled={!harborTasks}>
@@ -134,14 +149,14 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
                 ))}
               </TableBody>
             </Table>
-            <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">Haiku –: the first tasks were made before the Haiku solver was added.</p>
+            <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">Solver –: every attempt was cut short by API usage limits, so none counts as a result; Target shows the task measured again.</p>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="rounded-lg border p-5">
               <h3 className="text-sm font-semibold">Variation <span className="font-sans font-normal text-muted-foreground">· features per file</span></h3>
               <ul className="mt-4 space-y-2.5">
-                {overview.variation.map((v) => (
+                {overview.variation.slice(0, VARIATION_ROWS).map((v) => (
                   <li key={v.file} className="grid grid-cols-[minmax(0,150px)_1fr_20px] items-center gap-3">
                     <span className="truncate font-mono text-xs text-muted-foreground" title={v.file}>{v.file}</span>
                     <span className="h-1.5 rounded-full bg-muted"><span className="block h-full rounded-full bg-primary/80" style={{ width: `${(100 * v.count) / widest}%` }} /></span>
@@ -149,7 +164,12 @@ export function Library({ overview, config, selected, onInspect, refresh }: {
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-xs text-muted-foreground">{overview.interfaces} distinct public interfaces across {t.tasks} tasks.</p>
+              {overview.variation.length > VARIATION_ROWS && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  and {overview.variation.length - VARIATION_ROWS} more files with {overview.variation.slice(VARIATION_ROWS).every((v) => v.count === 1) ? "one feature each" : "fewer features"}
+                </p>
+              )}
+              <p className="mt-4 text-xs text-muted-foreground">{overview.variation.length} source files and {overview.interfaces} distinct public interfaces across {t.tasks} tasks.</p>
             </div>
             <div className="rounded-lg border p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
